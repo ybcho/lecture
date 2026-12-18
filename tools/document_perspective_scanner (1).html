@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>이미지변환기 — 자동 모서리 스캔 · 4점 원근 보정 · 확대/축소 · 해상도 · 화질/필터 스튜디오</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            canvasbg: {
+              950: '#090d16',
+              900: '#0f172a',
+              850: '#141e33',
+              800: '#1e293b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', system-ui, sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+      overscroll-behavior: none;
+    }
+    /* 투명도 확인용 체커보드 패턴 */
+    .checkerboard {
+      background-color: #0d1320;
+      background-image:
+        linear-gradient(45deg, #162033 25%, transparent 25%),
+        linear-gradient(-45deg, #162033 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #162033 75%),
+        linear-gradient(-45deg, transparent 75%, #162033 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+    #sourceCanvas, #resultCanvas {
+      touch-action: none;
+    }
+    /* 스캔 레이저 애니메이션 */
+    @keyframes scanSweep {
+      0% { top: 0%; opacity: 0.9; }
+      50% { top: 96%; opacity: 1; }
+      100% { top: 0%; opacity: 0.9; }
+    }
+    .scan-laser {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #818cf8, #38bdf8, transparent);
+      box-shadow: 0 0 16px 3px rgba(56, 189, 248, 0.75);
+      animation: scanSweep 1.1s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 25;
+    }
+    /* 커스텀 슬라이더 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      transition: transform 0.1s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #6366f1;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- 상단 스튜디오 헤더 -->
+  <header class="sticky top-0 z-30 bg-canvasbg-900/95 border-b border-slate-800 backdrop-blur-md">
+    <div class="max-w-[1640px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 브랜드 타이틀 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/25 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <polygon points="4,6 20,4 19,20 5,18" />
+            <circle cx="4" cy="6" r="1.5" fill="currentColor" />
+            <circle cx="20" cy="4" r="1.5" fill="currentColor" />
+            <circle cx="19" cy="20" r="1.5" fill="currentColor" />
+            <circle cx="5" cy="18" r="1.5" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">이미지변환기</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              PRO PERSPECTIVE &amp; IMAGE STUDIO
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden xl:block">자동 모서리 스캔 · 4점 원근 왜곡 보정 · 뷰어 확대/축소 · 해상도 리사이즈 · 밝기/명암/선명도/채도 · 12종 필터</p>
+        </div>
+      </div>
+
+      <!-- 로드된 이미지 메타데이터 요약 배지 -->
+      <div id="imageMetaBadge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-canvasbg-800/90 border border-slate-700/70 text-xs text-slate-300 font-mono">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="metaFileName" class="max-w-[150px] truncate font-sans font-medium text-white">파일 없음</span>
+        <span class="text-slate-600">|</span>
+        <span title="원본 해상도">원본: <strong id="metaDimensions" class="text-slate-100">0×0</strong></span>
+        <span class="text-slate-600">→</span>
+        <span title="최종 출력 해상도" class="text-emerald-300">출력: <strong id="metaOutDimensions">0×0</strong></span>
+      </div>
+
+      <!-- 우측 입력 액션 버튼 -->
+      <div class="flex items-center gap-2">
+        <button id="loadSampleBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>샘플 문서/명함 불러오기</span>
+        </button>
+
+        <label for="imageFileInput" class="cursor-pointer px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-md shadow-blue-600/25 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>사진 열기</span>
+        </label>
+        <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
+
+  <!-- 메인 작업 공간 -->
+  <main class="flex-1 max-w-[1640px] w-full mx-auto p-3 sm:p-4 flex flex-col gap-4">
+
+    <!-- 1. 초기 드롭존 (사진 미선택 시 표시) -->
+    <section id="emptyDropzone" class="flex-1 min-h-[500px] rounded-2xl border-2 border-dashed border-slate-700/90 bg-canvasbg-900/70 hover:border-cyan-500/80 transition-all flex flex-col items-center justify-center p-6 sm:p-10 text-center">
+      <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-500/30 text-cyan-400 flex items-center justify-center mb-5 shadow-inner">
+        <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">보정할 사진을 선택하거나 화면에 끌어다 놓으세요</h2>
+      <p class="text-xs sm:text-sm text-slate-400 max-w-xl mb-6 leading-relaxed">
+        JPG, PNG, WebP, BMP, GIF 등 모든 이미지 형식을 지원합니다.<br/>
+        <strong>자동 4모서리 스캔 · 사각형 원근 왜곡 보정 · 뷰어 확대/축소 · 해상도 조절 · 밝기/명암/선명도/채도 · 12종 필터</strong>를 한 곳에서 편집할 수 있습니다.
+      </p>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button type="button" onclick="document.getElementById('imageFileInput').click()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/25 transition">
+          내 기기에서 사진 선택
+        </button>
+        <button id="emptySampleBtn" type="button" class="px-5 py-2.5 rounded-xl bg-canvasbg-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-semibold text-sm transition">
+          샘플 문서/명함 이미지로 테스트
+        </button>
+      </div>
+      <p class="mt-4 text-[11px] text-slate-500">
+        팁: 클립보드 이미지를 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono">Ctrl + V</kbd> 로 바로 붙여넣을 수도 있습니다.
+      </p>
+    </section>
+
+    <!-- 2. 듀얼 분할 편집 스튜디오 (이미지 로드 후 표시) -->
+    <section id="editorWorkspace" class="hidden flex-col lg:grid lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- 좌측 패널 (6 cols): 원본 사진 + 자동 모서리 스캔 + 확대/축소 + 4개 꼭지점 드래그 편집 -->
+      <div class="lg:col-span-6 bg-canvasbg-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
+        <!-- 좌측 상단 툴바 -->
+        <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-canvasbg-950/70">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+            <h2 class="text-xs sm:text-sm font-bold text-white">1. 원본 스캔 &amp; 4꼭지점 지정</h2>
+            <span id="scanStatusChip" class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-medium text-emerald-300">
+              스캔 완료
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="rescanCornersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 text-cyan-300 border border-cyan-500/35 text-xs font-semibold transition flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <span>모서리 재스캔</span>
+            </button>
+            <button id="resetCornersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition">
+              꼭지점 초기화
+            </button>
+            <button id="resetFullBoundsBtn" type="button" class="px-2.5 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition">
+              전체 영역 선택
+            </button>
+          </div>
+        </div>
+
+        <!-- 좌측 줌(확대/축소) 및 이동 컨트롤 바 -->
+        <div class="px-3.5 py-1.5 bg-canvasbg-900/90 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1">
+            <span class="text-[11px] text-slate-400 mr-1">원본 뷰어:</span>
+            <button id="srcZoomOutBtn" type="button" title="축소" class="w-7 h-7 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold transition">-</button>
+            <span id="srcZoomText" class="px-2 py-0.5 min-w-[54px] text-center font-mono text-[11px] text-cyan-300 bg-canvasbg-950 rounded-md border border-slate-800">100%</span>
+            <button id="srcZoomInBtn" type="button" title="확대" class="w-7 h-7 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold transition">+</button>
+            <button id="srcZoomFitBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] transition ml-1">화면 맞춤</button>
+            <button id="srcZoom100Btn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] transition">100%</button>
+          </div>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">휠 확대/축소 · 배경/우클릭/Space 드래그 이동</span>
+        </div>
+
+        <!-- 원본 캔버스 뷰포트 -->
+        <div id="sourceViewport" class="relative flex-1 min-h-[360px] sm:min-h-[480px] lg:min-h-[580px] checkerboard flex items-center justify-center overflow-hidden">
+          <div id="scanLaserBar" class="scan-laser hidden"></div>
+          <canvas id="sourceCanvas" class="block"></canvas>
+
+          <!-- 하단 꼭지점 좌표 & 조작 가이드 바 -->
+          <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-950/88 border border-slate-800/90 backdrop-blur-md text-[11px] text-slate-300 pointer-events-none">
+            <span><strong>1~4번 꼭지점</strong> 드래그 이동 (방향키 1px 미세 조정)</span>
+            <span id="activeCornerCoords" class="font-mono text-cyan-300">1:좌상 · 2:우상 · 3:우하 · 4:좌하</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 우측 패널 (6 cols): 결과 미리보기(확대/축소 + 원본비교) + 해상도 + 밝기/명암/선명도/채도 + 필터 + 저장 -->
+      <div class="lg:col-span-6 bg-canvasbg-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
+        <!-- 우측 상단 툴바 -->
+        <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-canvasbg-950/70">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+            <h2 class="text-xs sm:text-sm font-bold text-white">2. 보정 결과 &amp; 스튜디오 편집</h2>
+            <span id="rectifiedResBadge" class="px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-[11px] font-mono text-indigo-300">
+              0 × 0 px
+            </span>
+          </div>
+
+          <!-- 90도 회전, 좌우/상하 반전, 원본 비교 -->
+          <div class="flex flex-wrap items-center gap-1">
+            <button id="compareHoldBtn" type="button" title="누르고 있는 동안 원본 이미지를 표시합니다" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 active:bg-amber-500/40 text-amber-300 border border-amber-500/35 text-xs font-semibold transition flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <span>원본 비교</span>
+            </button>
+            <button id="rotate90Btn" type="button" title="시계방향 90도 회전" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+              90° 회전
+            </button>
+            <button id="flipHorizBtn" type="button" title="좌우 반전" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+              좌우 반전
+            </button>
+            <button id="flipVertBtn" type="button" title="상하 반전" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+              상하 반전
+            </button>
+          </div>
+        </div>
+
+        <!-- 우측 결과 뷰어 줌(확대/축소) 바 -->
+        <div class="px-3.5 py-1.5 bg-canvasbg-900/90 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1">
+            <span class="text-[11px] text-slate-400 mr-1">결과 뷰어:</span>
+            <button id="resZoomOutBtn" type="button" title="축소" class="w-7 h-7 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold transition">-</button>
+            <span id="resZoomText" class="px-2 py-0.5 min-w-[54px] text-center font-mono text-[11px] text-indigo-300 bg-canvasbg-950 rounded-md border border-slate-800">100%</span>
+            <button id="resZoomInBtn" type="button" title="확대" class="w-7 h-7 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold transition">+</button>
+            <button id="resZoomFitBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] transition ml-1">화면 맞춤</button>
+            <button id="resZoom100Btn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] transition">100%</button>
+          </div>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">휠 확대/축소 · 마우스/터치 드래그 이동</span>
+        </div>
+
+        <!-- 보정 결과 캔버스 뷰포트 (확대/축소 및 이동 지원) -->
+        <div id="resultViewport" class="relative h-[260px] sm:h-[300px] checkerboard flex items-center justify-center border-b border-slate-800 overflow-hidden cursor-grab active:cursor-grabbing">
+          <canvas id="resultCanvas" class="block"></canvas>
+          <div id="compareIndicator" class="hidden absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs shadow-lg pointer-events-none">
+            원본 이미지 비교 중
+          </div>
+        </div>
+
+        <!-- 편집 도구 탭 네비게이션 -->
+        <div class="grid grid-cols-3 border-b border-slate-800 bg-canvasbg-950/90 text-xs font-semibold">
+          <button type="button" data-tab="adjust" class="studio-tab-btn py-2.5 px-2 text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10 transition">
+            화질 · 필터 보정
+          </button>
+          <button type="button" data-tab="resolution" class="studio-tab-btn py-2.5 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition">
+            해상도 · 비율 조절
+          </button>
+          <button type="button" data-tab="export" class="studio-tab-btn py-2.5 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition">
+            포맷 선택 · 저장
+          </button>
+        </div>
+
+        <!-- 편집 도구 탭 컨텐츠 영역 -->
+        <div class="p-3.5 flex-1 flex flex-col gap-3 overflow-y-auto max-h-[390px]">
+
+          <!-- TAB 1: 밝기, 명암, 선명도, 채도 및 12종 필터 -->
+          <div id="tabPanel-adjust" class="studio-tab-panel flex flex-col gap-3">
+            <!-- 4대 화질 슬라이더 (밝기, 명암, 선명도, 채도) -->
+            <div class="p-3 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-cyan-300">세부 화질 조절 (밝기 · 명암 · 선명도 · 채도)</span>
+                <button id="resetAllAdjustBtn" type="button" class="text-[11px] text-slate-400 hover:text-white underline">전체 초기화</button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
+                <!-- 밝기 -->
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="text-slate-300 font-medium">밝기 (Brightness)</span>
+                    <div class="flex items-center gap-1.5">
+                      <span id="brightnessValText" class="font-mono text-cyan-300">0</span>
+                      <button type="button" data-reset-adj="brightness" class="text-[10px] text-slate-500 hover:text-slate-300">↺</button>
+                    </div>
+                  </div>
+                  <input id="brightnessRange" type="range" min="-100" max="100" value="0" class="w-full" />
+                </div>
+
+                <!-- 명암 -->
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="text-slate-300 font-medium">명암 (Contrast)</span>
+                    <div class="flex items-center gap-1.5">
+                      <span id="contrastValText" class="font-mono text-cyan-300">0</span>
+                      <button type="button" data-reset-adj="contrast" class="text-[10px] text-slate-500 hover:text-slate-300">↺</button>
+                    </div>
+                  </div>
+                  <input id="contrastRange" type="range" min="-100" max="100" value="0" class="w-full" />
+                </div>
+
+                <!-- 선명도 (Unsharp Mask) -->
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="text-slate-300 font-medium">선명도 (Sharpness)</span>
+                    <div class="flex items-center gap-1.5">
+                      <span id="sharpnessValText" class="font-mono text-emerald-300">0</span>
+                      <button type="button" data-reset-adj="sharpness" class="text-[10px] text-slate-500 hover:text-slate-300">↺</button>
+                    </div>
+                  </div>
+                  <input id="sharpnessRange" type="range" min="0" max="100" value="0" class="w-full" />
+                </div>
+
+                <!-- 채도 -->
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="text-slate-300 font-medium">채도 (Saturation)</span>
+                    <div class="flex items-center gap-1.5">
+                      <span id="saturationValText" class="font-mono text-cyan-300">0</span>
+                      <button type="button" data-reset-adj="saturation" class="text-[10px] text-slate-500 hover:text-slate-300">↺</button>
+                    </div>
+                  </div>
+                  <input id="saturationRange" type="range" min="-100" max="100" value="0" class="w-full" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 다양한 이미지 필터 (12종 프리셋 + 강도) -->
+            <div class="p-3 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex flex-col gap-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-indigo-300">이미지 필터 프리셋 (12종)</span>
+                <div class="flex items-center gap-2 min-w-[145px]">
+                  <span class="text-[11px] text-slate-400">강도</span>
+                  <input id="filterStrengthRange" type="range" min="0" max="100" value="100" class="w-20" />
+                  <span id="filterStrengthText" class="font-mono text-[11px] text-indigo-300 w-8 text-right">100%</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5" id="filterPresetGrid">
+                <button type="button" data-filter="none" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white border border-indigo-400/50">원본</button>
+                <button type="button" data-filter="magicDoc" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">매직 문서</button>
+                <button type="button" data-filter="scanBw" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">흑백 스캔</button>
+                <button type="button" data-filter="grayscale" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">그레이스케일</button>
+                <button type="button" data-filter="vivid" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">비비드 생생</button>
+                <button type="button" data-filter="warm" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">웜 톤</button>
+                <button type="button" data-filter="cool" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">쿨 톤</button>
+                <button type="button" data-filter="sepia" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">세피아</button>
+                <button type="button" data-filter="vintage" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">빈티지 필름</button>
+                <button type="button" data-filter="noir" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">누아르</button>
+                <button type="button" data-filter="blueprint" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">청사진</button>
+                <button type="button" data-filter="invert" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">색상 반전</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: 해상도 정보 및 해상도·비율 조절 -->
+          <div id="tabPanel-resolution" class="studio-tab-panel hidden flex-col gap-3">
+            <!-- 현재 해상도 요약 카드 -->
+            <div class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-canvasbg-950/90 border border-slate-800 text-center font-mono">
+              <div class="p-1.5 rounded-lg bg-canvasbg-900 border border-slate-800/80">
+                <div class="text-[10px] font-sans text-slate-400">원본 사진 해상도</div>
+                <div id="resInfoOrigText" class="text-xs font-bold text-slate-200 mt-0.5">0 × 0</div>
+              </div>
+              <div class="p-1.5 rounded-lg bg-canvasbg-900 border border-slate-800/80">
+                <div class="text-[10px] font-sans text-slate-400">보정 기준 해상도</div>
+                <div id="resInfoBaseText" class="text-xs font-bold text-cyan-300 mt-0.5">0 × 0</div>
+              </div>
+              <div class="p-1.5 rounded-lg bg-canvasbg-900 border border-emerald-500/30">
+                <div class="text-[10px] font-sans text-emerald-300">최종 출력 해상도</div>
+                <div id="resInfoOutText" class="text-xs font-bold text-emerald-300 mt-0.5">0 × 0</div>
+                <div id="resInfoMpText" class="text-[10px] text-slate-400">0.00 MP</div>
+              </div>
+            </div>
+
+            <!-- 가로/세로 픽셀 직접 조절 & 비율 잠금 -->
+            <div class="p-3 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-300">출력 해상도 직접 조절 (px)</span>
+                <button id="resetResBtn" type="button" class="text-[11px] text-slate-400 hover:text-white underline">기준 해상도로 복원</button>
+              </div>
+
+              <div class="flex items-end gap-2">
+                <div class="flex-1">
+                  <label for="outWidthInput" class="block text-[11px] text-slate-400 mb-1">가로 (Width px)</label>
+                  <input id="outWidthInput" type="number" min="16" max="8000" step="1" class="w-full px-2.5 py-1.5 rounded-lg bg-canvasbg-900 border border-slate-700 font-mono text-xs text-white focus:outline-none focus:border-cyan-500" />
+                </div>
+
+                <button id="lockAspectBtn" type="button" title="가로세로 비율 잠금 전환" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition mb-[1px]">
+                  🔒 비율 유지
+                </button>
+
+                <div class="flex-1">
+                  <label for="outHeightInput" class="block text-[11px] text-slate-400 mb-1">세로 (Height px)</label>
+                  <input id="outHeightInput" type="number" min="16" max="8000" step="1" class="w-full px-2.5 py-1.5 rounded-lg bg-canvasbg-900 border border-slate-700 font-mono text-xs text-white focus:outline-none focus:border-cyan-500" />
+                </div>
+              </div>
+
+              <!-- 배율 프리셋 -->
+              <div>
+                <span class="block text-[11px] text-slate-400 mb-1">배율 빠른 조절</span>
+                <div class="grid grid-cols-5 gap-1.5">
+                  <button type="button" data-res-scale="0.5" class="res-scale-btn py-1 rounded-lg text-xs font-mono bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700">50%</button>
+                  <button type="button" data-res-scale="0.75" class="res-scale-btn py-1 rounded-lg text-xs font-mono bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700">75%</button>
+                  <button type="button" data-res-scale="1" class="res-scale-btn py-1 rounded-lg text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">100%</button>
+                  <button type="button" data-res-scale="1.5" class="res-scale-btn py-1 rounded-lg text-xs font-mono bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700">150%</button>
+                  <button type="button" data-res-scale="2" class="res-scale-btn py-1 rounded-lg text-xs font-mono bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700">200%</button>
+                </div>
+              </div>
+
+              <!-- 표준 해상도 프리셋 -->
+              <div>
+                <span class="block text-[11px] text-slate-400 mb-1">표준 해상도 프리셋 (장변 기준 맞춤)</span>
+                <div class="grid grid-cols-5 gap-1.5">
+                  <button type="button" data-res-preset="1280" class="res-preset-btn py-1 rounded-lg text-[11px] bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700">HD 1280</button>
+                  <button type="button" data-res-preset="1920" class="res-preset-btn py-1 rounded-lg text-[11px] bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700">FHD 1920</button>
+                  <button type="button" data-res-preset="2560" class="res-preset-btn py-1 rounded-lg text-[11px] bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700">QHD 2560</button>
+                  <button type="button" data-res-preset="3840" class="res-preset-btn py-1 rounded-lg text-[11px] bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700">4K 3840</button>
+                  <button type="button" data-res-preset="3508" class="res-preset-btn py-1 rounded-lg text-[11px] bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700">A4 300DPI</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 사각형 원근 비율 프리셋 -->
+            <div class="p-3 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex flex-col gap-2">
+              <span class="text-xs font-bold text-cyan-300">원근 보정 사각형 비율 (Aspect Ratio)</span>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-aspect="auto" class="aspect-btn py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">자동 비율</button>
+                <button type="button" data-aspect="a4p" class="aspect-btn py-1.5 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700">A4 세로</button>
+                <button type="button" data-aspect="a4l" class="aspect-btn py-1.5 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700">A4 가로</button>
+                <button type="button" data-aspect="card" class="aspect-btn py-1.5 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700">명함 (9:5)</button>
+                <button type="button" data-aspect="1:1" class="aspect-btn py-1.5 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700">정사각 1:1</button>
+                <button type="button" data-aspect="4:3" class="aspect-btn py-1.5 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700">4:3 표준</button>
+                <button type="button" data-aspect="16:9" class="aspect-btn py-1.5 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700">16:9 와이드</button>
+                <button type="button" data-aspect="3:4" class="aspect-btn py-1.5 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700">3:4 사진</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: 이미지 파일 형식 선택 및 저장 -->
+          <div id="tabPanel-export" class="studio-tab-panel hidden flex-col gap-3">
+            <div class="p-3.5 rounded-xl bg-canvasbg-950/90 border border-slate-700/80 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-300">이미지 파일 형식 선택 및 다운로드</span>
+                <span id="estimatedSizeBadge" class="text-[11px] font-mono text-slate-300">예상 용량: 계산 중...</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label for="saveFileNameInput" class="block text-[11px] text-slate-400 mb-1">저장 파일명</label>
+                  <input id="saveFileNameInput" type="text" value="보정된_이미지" class="w-full px-3 py-1.5 rounded-lg bg-canvasbg-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
+                </div>
+                <div>
+                  <label for="outputFormatSelect" class="block text-[11px] text-slate-400 mb-1">이미지 포맷 선택</label>
+                  <select id="outputFormatSelect" class="w-full px-3 py-1.5 rounded-lg bg-canvasbg-900 border border-slate-700 text-xs font-semibold text-cyan-300 focus:outline-none focus:border-cyan-500">
+                    <option value="image/jpeg" selected>JPG (.jpg) — 표준 사진/문서</option>
+                    <option value="image/png">PNG (.png) — 무손실 고화질</option>
+                    <option value="image/webp">WebP (.webp) — 차세대 고압축</option>
+                    <option value="image/bmp">BMP (.bmp) — 무압축 비트맵</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="qualityControlBox">
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-slate-400">이미지 압축 품질 (JPG / WebP 전용)</span>
+                  <span id="qualityValText" class="font-mono font-bold text-emerald-300">92%</span>
+                </div>
+                <input id="qualityRange" type="range" min="10" max="100" value="92" class="w-full" />
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-canvasbg-900/90 border border-slate-800 flex items-center justify-between text-[11px] text-slate-300 font-mono">
+                <span>적용 해상도: <strong id="exportSummaryRes" class="text-white">0 × 0 px</strong></span>
+                <span>적용 필터: <strong id="exportSummaryFilter" class="font-sans text-indigo-300">원본</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 하단 상시 노출 빠른 저장 바 (어떤 탭에서든 즉시 저장 가능) -->
+          <div class="mt-auto pt-1">
+            <button id="downloadImageBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span id="downloadBtnLabel">보정된 이미지 저장 (JPG · 0×0)</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * 이미지변환기 (Standalone Perspective Rectifier & All-in-One Image Studio)
+     * 1) Pure JS 컴퓨터 비전 자동 4모서리 검출 (Gaussian -> Sobel -> Otsu -> Convex Hull)
+     * 2) 3x3 Inverse Homography Skewing + 이중선형 보간(Bilinear Interpolation)
+     * 3) 듀얼 뷰어(원본 & 결과) 독립 확대/축소(Zoom) 및 팬(Pan) + 2.5x 확대경 루페
+     * 4) 픽셀 단위 Unsharp Mask 선명도(Sharpness), 밝기/명암/채도, 12종 필터 파이프라인
+     * 5) 사용자 지정 해상도(W×H, 비율 잠금, 배율/표준 프리셋) & JPG/PNG/WebP/BMP 저장
+     * ============================================================================
+     */
+
+    const state = {
+      imageLoaded: false,
+      sourceImg: null,
+      srcWidth: 0,
+      srcHeight: 0,
+      fileName: '이미지',
+
+      // 4개 꼭지점 (원본 이미지 픽셀 좌표 기준, 시계방향: 0=좌상, 1=우상, 2=우하, 3=좌하)
+      corners: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+        { x: 0, y: 100 }
+      ],
+      selectedCorner: 0,
+      draggingCorner: -1,
+
+      // 좌측 원본 뷰어 줌 & 팬 상태
+      srcView: {
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        isPanning: false,
+        panStartX: 0,
+        panStartY: 0,
+        spacePressed: false
+      },
+
+      // 우측 결과 뷰어 줌 & 팬 상태
+      resView: {
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        isPanning: false,
+        panStartX: 0,
+        panStartY: 0,
+        comparingOriginal: false
+      },
+
+      // 기하 & 비율 & 해상도 설정
+      aspectMode: 'auto',     // 'auto' | 'a4p' | 'a4l' | 'card' | '1:1' | '4:3' | '16:9' | '3:4'
+      rotationDeg: 0,         // 0, 90, 180, 270
+      flippedH: false,
+      flippedV: false,
+      baseRectW: 0,           // 원근 보정 후 자동 산출된 기준 가로
+      baseRectH: 0,           // 원근 보정 후 자동 산출된 기준 세로
+      customResLocked: false, // 사용자가 해상도를 수동 변경했는지 여부
+      aspectLocked: true,     // 가로세로 비율 잠금 여부
+      outWidth: 0,
+      outHeight: 0,
+
+      // 화질 보정 & 필터 설정
+      brightness: 0,          // -100 ~ +100
+      contrast: 0,            // -100 ~ +100
+      sharpness: 0,           // 0 ~ 100
+      saturation: 0,          // -100 ~ +100
+      filterType: 'none',     // 12종 필터 키
+      filterStrength: 100,    // 0 ~ 100 (%)
+
+      // 저장 설정
+      format: 'image/jpeg',
+      quality: 0.92,
+
+      // 중간/최종 캔버스 캐시
+      warpedBaseCanvas: null, // 원근보정 + 회전/반전까지만 적용된 캔버스
+      finalOutputCanvas: null // 목표 해상도 + 화질 + 필터까지 모두 적용된 최종 캔버스
+    };
+
+    const els = {
+      imageFileInput: document.getElementById('imageFileInput'),
+      emptyDropzone: document.getElementById('emptyDropzone'),
+      editorWorkspace: document.getElementById('editorWorkspace'),
+      imageMetaBadge: document.getElementById('imageMetaBadge'),
+      metaFileName: document.getElementById('metaFileName'),
+      metaDimensions: document.getElementById('metaDimensions'),
+      metaOutDimensions: document.getElementById('metaOutDimensions'),
+
+      sourceViewport: document.getElementById('sourceViewport'),
+      sourceCanvas: document.getElementById('sourceCanvas'),
+      srcZoomText: document.getElementById('srcZoomText'),
+      scanLaserBar: document.getElementById('scanLaserBar'),
+      scanStatusChip: document.getElementById('scanStatusChip'),
+      activeCornerCoords: document.getElementById('activeCornerCoords'),
+
+      resultViewport: document.getElementById('resultViewport'),
+      resultCanvas: document.getElementById('resultCanvas'),
+      resZoomText: document.getElementById('resZoomText'),
+      rectifiedResBadge: document.getElementById('rectifiedResBadge'),
+      compareIndicator: document.getElementById('compareIndicator'),
+
+      // 화질 슬라이더
+      brightnessRange: document.getElementById('brightnessRange'),
+      contrastRange: document.getElementById('contrastRange'),
+      sharpnessRange: document.getElementById('sharpnessRange'),
+      saturationRange: document.getElementById('saturationRange'),
+      brightnessValText: document.getElementById('brightnessValText'),
+      contrastValText: document.getElementById('contrastValText'),
+      sharpnessValText: document.getElementById('sharpnessValText'),
+      saturationValText: document.getElementById('saturationValText'),
+      filterStrengthRange: document.getElementById('filterStrengthRange'),
+      filterStrengthText: document.getElementById('filterStrengthText'),
+
+      // 해상도 컨트롤
+      resInfoOrigText: document.getElementById('resInfoOrigText'),
+      resInfoBaseText: document.getElementById('resInfoBaseText'),
+      resInfoOutText: document.getElementById('resInfoOutText'),
+      resInfoMpText: document.getElementById('resInfoMpText'),
+      outWidthInput: document.getElementById('outWidthInput'),
+      outHeightInput: document.getElementById('outHeightInput'),
+      lockAspectBtn: document.getElementById('lockAspectBtn'),
+
+      // 저장 컨트롤
+      saveFileNameInput: document.getElementById('saveFileNameInput'),
+      outputFormatSelect: document.getElementById('outputFormatSelect'),
+      qualityControlBox: document.getElementById('qualityControlBox'),
+      qualityRange: document.getElementById('qualityRange'),
+      qualityValText: document.getElementById('qualityValText'),
+      estimatedSizeBadge: document.getElementById('estimatedSizeBadge'),
+      exportSummaryRes: document.getElementById('exportSummaryRes'),
+      exportSummaryFilter: document.getElementById('exportSummaryFilter'),
+      downloadImageBtn: document.getElementById('downloadImageBtn'),
+      downloadBtnLabel: document.getElementById('downloadBtnLabel'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    const srcCtx = els.sourceCanvas.getContext('2d');
+    const resCtx = els.resultCanvas.getContext('2d');
+
+    const FILTER_LABELS = {
+      none: '원본',
+      magicDoc: '매직 문서',
+      scanBw: '흑백 스캔',
+      grayscale: '그레이스케일',
+      vivid: '비비드 생생',
+      warm: '웜 톤',
+      cool: '쿨 톤',
+      sepia: '세피아',
+      vintage: '빈티지 필름',
+      noir: '누아르',
+      blueprint: '청사진',
+      invert: '색상 반전'
+    };
+
+    /**
+     * 알림 토스트 메시지
+     */
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-900/95 text-slate-100 border-slate-700',
+        success: 'bg-emerald-950/95 text-emerald-100 border-emerald-700/70',
+        warning: 'bg-amber-950/95 text-amber-100 border-amber-700/70',
+        error: 'bg-rose-950/95 text-rose-100 border-rose-700/70'
+      };
+      toast.className = `px-4 py-2.5 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      els.toastContainer.appendChild(toast);
+
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    /**
+     * ============================================================================
+     * 0. 우측 편집 탭 전환
+     * ============================================================================
+     */
+    document.querySelectorAll('.studio-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.studio-tab-btn').forEach((b) => {
+          b.className = 'studio-tab-btn py-2.5 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition';
+        });
+        btn.className = 'studio-tab-btn py-2.5 px-2 text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10 transition';
+
+        document.querySelectorAll('.studio-tab-panel').forEach((panel) => {
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+        });
+        const activePanel = document.getElementById(`tabPanel-${target}`);
+        if (activePanel) {
+          activePanel.classList.remove('hidden');
+          activePanel.classList.add('flex');
+        }
+      });
+    });
+
+    /**
+     * ============================================================================
+     * 1. 사진 입력 처리 (파일 선택, 드래그 앤 드롭, 클립보드 붙여넣기, 샘플 생성)
+     * ============================================================================
+     */
+    function loadImageFromSrc(dataUrl, displayName = '사진.jpg') {
+      const img = new Image();
+      img.onload = () => {
+        state.imageLoaded = true;
+        state.sourceImg = img;
+        state.srcWidth = img.naturalWidth || img.width;
+        state.srcHeight = img.naturalHeight || img.height;
+        state.fileName = displayName.replace(/\.[^/.]+$/, '');
+
+        // 기하/해상도 상태 초기화
+        state.rotationDeg = 0;
+        state.flippedH = false;
+        state.flippedV = false;
+        state.customResLocked = false;
+
+        // UI 전환
+        els.emptyDropzone.classList.add('hidden');
+        els.editorWorkspace.classList.remove('hidden');
+        els.editorWorkspace.classList.add('flex');
+        els.imageMetaBadge.classList.remove('hidden');
+        els.imageMetaBadge.classList.add('flex');
+
+        els.metaFileName.textContent = displayName;
+        els.metaDimensions.textContent = `${state.srcWidth}×${state.srcHeight}`;
+        els.resInfoOrigText.textContent = `${state.srcWidth} × ${state.srcHeight}`;
+        els.saveFileNameInput.value = `${state.fileName}_보정`;
+
+        fitSourceView();
+        runAutoCornerScan();
+      };
+      img.onerror = () => {
+        showToast('이미지를 불러오지 못했습니다. 유효한 이미지 파일인지 확인해주세요.', 'error');
+      };
+      img.src = dataUrl;
+    }
+
+    function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('이미지 파일(JPG, PNG, WebP, BMP, GIF 등)만 선택할 수 있습니다.', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => loadImageFromSrc(e.target.result, file.name);
+      reader.readAsDataURL(file);
+    }
+
+    els.imageFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleImageFile(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+      window.addEventListener(evt, (e) => {
+        e.preventDefault();
+        els.emptyDropzone.classList.add('border-cyan-400', 'bg-cyan-500/5');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      window.addEventListener(evt, (e) => {
+        e.preventDefault();
+        els.emptyDropzone.classList.remove('border-cyan-400', 'bg-cyan-500/5');
+      });
+    });
+    window.addEventListener('drop', (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleImageFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            handleImageFile(file);
+            showToast('클립보드에서 이미지를 붙여넣었습니다.', 'info');
+            break;
+          }
+        }
+      }
+    });
+
+    /**
+     * 고해상도 원근 왜곡 샘플 문서/명함 이미지 생성
+     */
+    function generateSkewedSampleDocument() {
+      const w = 1280;
+      const h = 960;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const g = c.getContext('2d');
+
+      const bgGrad = g.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, '#1e293b');
+      bgGrad.addColorStop(0.5, '#0f172a');
+      bgGrad.addColorStop(1, '#1e1b4b');
+      g.fillStyle = bgGrad;
+      g.fillRect(0, 0, w, h);
+
+      g.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      g.lineWidth = 1;
+      for (let i = 0; i < w; i += 40) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke();
+      }
+
+      // 원근 투영된 문서 시트 4꼭지점
+      const docPts = [
+        { x: 270, y: 135 },
+        { x: 1020, y: 185 },
+        { x: 1120, y: 835 },
+        { x: 180, y: 780 }
+      ];
+
+      g.save();
+      g.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      g.beginPath();
+      g.moveTo(docPts[0].x + 15, docPts[0].y + 20);
+      g.lineTo(docPts[1].x + 15, docPts[1].y + 20);
+      g.lineTo(docPts[2].x + 15, docPts[2].y + 20);
+      g.lineTo(docPts[3].x + 15, docPts[3].y + 20);
+      g.closePath();
+      g.fill();
+      g.restore();
+
+      g.fillStyle = '#f8fafc';
+      g.beginPath();
+      g.moveTo(docPts[0].x, docPts[0].y);
+      g.lineTo(docPts[1].x, docPts[1].y);
+      g.lineTo(docPts[2].x, docPts[2].y);
+      g.lineTo(docPts[3].x, docPts[3].y);
+      g.closePath();
+      g.fill();
+
+      function lerp2D(u, v) {
+        const topX = docPts[0].x + (docPts[1].x - docPts[0].x) * u;
+        const topY = docPts[0].y + (docPts[1].y - docPts[0].y) * u;
+        const botX = docPts[3].x + (docPts[2].x - docPts[3].x) * u;
+        const botY = docPts[3].y + (docPts[2].y - docPts[3].y) * u;
+        return { x: topX + (botX - topX) * v, y: topY + (botY - topY) * v };
+      }
+
+      function fillQuad(u0, v0, u1, v1, color) {
+        const p0 = lerp2D(u0, v0);
+        const p1 = lerp2D(u1, v0);
+        const p2 = lerp2D(u1, v1);
+        const p3 = lerp2D(u0, v1);
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(p0.x, p0.y);
+        g.lineTo(p1.x, p1.y);
+        g.lineTo(p2.x, p2.y);
+        g.lineTo(p3.x, p3.y);
+        g.closePath();
+        g.fill();
+      }
+
+      fillQuad(0.06, 0.06, 0.94, 0.19, '#1d4ed8');
+      fillQuad(0.06, 0.24, 0.52, 0.28, '#0f172a');
+      fillQuad(0.06, 0.32, 0.88, 0.345, '#475569');
+      fillQuad(0.06, 0.37, 0.84, 0.395, '#64748b');
+      fillQuad(0.06, 0.42, 0.91, 0.445, '#64748b');
+
+      fillQuad(0.06, 0.50, 0.94, 0.56, '#e2e8f0');
+      fillQuad(0.06, 0.58, 0.94, 0.63, '#f1f5f9');
+      fillQuad(0.06, 0.65, 0.94, 0.70, '#e2e8f0');
+
+      fillQuad(0.06, 0.77, 0.40, 0.91, '#0ea5e9');
+      fillQuad(0.68, 0.76, 0.92, 0.91, '#dc2626');
+      fillQuad(0.70, 0.78, 0.90, 0.89, '#f8fafc');
+      fillQuad(0.72, 0.81, 0.88, 0.86, '#dc2626');
+
+      loadImageFromSrc(c.toDataURL('image/png'), '샘플_원근문서_1280x960.png');
+    }
+
+    document.getElementById('loadSampleBtn').addEventListener('click', generateSkewedSampleDocument);
+    document.getElementById('emptySampleBtn').addEventListener('click', generateSkewedSampleDocument);
+
+    /**
+     * ============================================================================
+     * 2. Pure JS 컴퓨터 비전 기반 자동 4모서리 스캔 파이프라인
+     * ============================================================================
+     */
+    function runAutoCornerScan() {
+      if (!state.imageLoaded) return;
+
+      els.scanLaserBar.classList.remove('hidden');
+      els.scanStatusChip.textContent = '모서리 스캔 중...';
+      els.scanStatusChip.className = 'px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-500/40 text-[11px] font-medium text-cyan-300';
+
+      setTimeout(() => {
+        try {
+          const detected = detectDocumentCorners(state.sourceImg, state.srcWidth, state.srcHeight);
+          state.corners = detected.corners;
+          els.scanLaserBar.classList.add('hidden');
+
+          if (detected.found) {
+            els.scanStatusChip.textContent = '4모서리 자동 검출';
+            els.scanStatusChip.className = 'px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-medium text-emerald-300';
+            showToast('4개의 모서리를 자동 스캔하여 원근 보정을 적용했습니다.', 'success');
+          } else {
+            els.scanStatusChip.textContent = '기본 영역 배치됨';
+            els.scanStatusChip.className = 'px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[11px] font-medium text-amber-300';
+            showToast('외곽 경계가 약해 기본 모서리를 배치했습니다. 꼭지점을 조정해주세요.', 'info');
+          }
+        } catch (err) {
+          els.scanLaserBar.classList.add('hidden');
+          setDefaultInsetCorners();
+        }
+
+        drawSourceViewport();
+        rebuildWarpedBaseAndRender();
+      }, 220);
+    }
+
+    function setDefaultInsetCorners() {
+      const padX = Math.round(state.srcWidth * 0.12);
+      const padY = Math.round(state.srcHeight * 0.12);
+      state.corners = [
+        { x: padX, y: padY },
+        { x: state.srcWidth - padX, y: padY },
+        { x: state.srcWidth - padX, y: state.srcHeight - padY },
+        { x: padX, y: state.srcHeight - padY }
+      ];
+    }
+
+    function detectDocumentCorners(img, origW, origH) {
+      const maxSide = 480;
+      const scale = Math.min(1, maxSide / Math.max(origW, origH));
+      const w = Math.max(40, Math.round(origW * scale));
+      const h = Math.max(40, Math.round(origH * scale));
+
+      const workCanvas = document.createElement('canvas');
+      workCanvas.width = w;
+      workCanvas.height = h;
+      const wCtx = workCanvas.getContext('2d');
+      wCtx.drawImage(img, 0, 0, w, h);
+      const rgba = wCtx.getImageData(0, 0, w, h).data;
+
+      // 1) 그레이스케일 변환
+      const gray = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        const idx = i * 4;
+        gray[i] = 0.299 * rgba[idx] + 0.587 * rgba[idx + 1] + 0.114 * rgba[idx + 2];
+      }
+
+      // 2) 5x5 가우시안 블러
+      const blurred = new Float32Array(w * h);
+      const kernel = [1, 4, 6, 4, 1];
+      const temp = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let sum = 0;
+          for (let k = -2; k <= 2; k++) {
+            const sx = Math.min(w - 1, Math.max(0, x + k));
+            sum += gray[y * w + sx] * kernel[k + 2];
+          }
+          temp[y * w + x] = sum / 16;
+        }
+      }
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let sum = 0;
+          for (let k = -2; k <= 2; k++) {
+            const sy = Math.min(h - 1, Math.max(0, y + k));
+            sum += temp[sy * w + x] * kernel[k + 2];
+          }
+          blurred[y * w + x] = sum / 16;
+        }
+      }
+
+      // 3) Sobel 엣지 검출
+      const grad = new Float32Array(w * h);
+      let maxGrad = 1;
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const tl = blurred[(y - 1) * w + (x - 1)];
+          const tc = blurred[(y - 1) * w + x];
+          const tr = blurred[(y - 1) * w + (x + 1)];
+          const ml = blurred[y * w + (x - 1)];
+          const mr = blurred[y * w + (x + 1)];
+          const bl = blurred[(y + 1) * w + (x - 1)];
+          const bc = blurred[(y + 1) * w + x];
+          const br = blurred[(y + 1) * w + (x + 1)];
+
+          const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+          const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+          const mag = Math.hypot(gx, gy);
+          grad[y * w + x] = mag;
+          if (mag > maxGrad) maxGrad = mag;
+        }
+      }
+
+      // 4) Otsu 자동 임계값
+      const hist = new Uint32Array(256);
+      for (let i = 0; i < w * h; i++) {
+        const bin = Math.min(255, Math.floor((grad[i] / maxGrad) * 255));
+        hist[bin]++;
+      }
+      const totalPx = w * h;
+      let sumAll = 0;
+      for (let t = 0; t < 256; t++) sumAll += t * hist[t];
+
+      let sumB = 0, wB = 0, maxVar = 0, bestBin = 45;
+      for (let t = 0; t < 256; t++) {
+        wB += hist[t];
+        if (wB === 0) continue;
+        const wF = totalPx - wB;
+        if (wF === 0) break;
+        sumB += t * hist[t];
+        const mB = sumB / wB;
+        const mF = (sumAll - sumB) / wF;
+        const between = wB * wF * (mB - mF) * (mB - mF);
+        if (between > maxVar) {
+          maxVar = between;
+          bestBin = t;
+        }
+      }
+      const thresh = Math.max(maxGrad * 0.14, (bestBin / 255) * maxGrad * 0.95);
+
+      // 5) 외곽 경계점 수집
+      const edgePoints = [];
+      const margin = 4;
+      for (let y = margin; y < h - margin; y += 2) {
+        let leftHit = -1, rightHit = -1;
+        for (let x = margin; x < w - margin; x++) {
+          if (grad[y * w + x] >= thresh) { leftHit = x; break; }
+        }
+        for (let x = w - margin - 1; x >= margin; x--) {
+          if (grad[y * w + x] >= thresh) { rightHit = x; break; }
+        }
+        if (leftHit !== -1) edgePoints.push({ x: leftHit, y });
+        if (rightHit !== -1 && rightHit !== leftHit) edgePoints.push({ x: rightHit, y });
+      }
+      for (let x = margin; x < w - margin; x += 2) {
+        let topHit = -1, botHit = -1;
+        for (let y = margin; y < h - margin; y++) {
+          if (grad[y * w + x] >= thresh) { topHit = y; break; }
+        }
+        for (let y = h - margin - 1; y >= margin; y--) {
+          if (grad[y * w + x] >= thresh) { botHit = y; break; }
+        }
+        if (topHit !== -1) edgePoints.push({ x, y: topHit });
+        if (botHit !== -1 && botHit !== topHit) edgePoints.push({ x, y: botHit });
+      }
+
+      if (edgePoints.length < 16) {
+        setDefaultInsetCorners();
+        return { found: false, corners: state.corners };
+      }
+
+      // 6) Convex Hull 및 최대 면적 4각형 탐색
+      const hull = computeConvexHull(edgePoints);
+      if (hull.length < 4) {
+        setDefaultInsetCorners();
+        return { found: false, corners: state.corners };
+      }
+
+      const quad = findMaxAreaQuad(hull);
+      const area = polygonArea(quad);
+      const totalArea = w * h;
+
+      if (area < totalArea * 0.08 || area > totalArea * 0.96) {
+        setDefaultInsetCorners();
+        return { found: false, corners: state.corners };
+      }
+
+      const ordered = orderCornersClockwise(quad).map((p) => ({
+        x: Math.max(0, Math.min(origW, Math.round(p.x / scale))),
+        y: Math.max(0, Math.min(origH, Math.round(p.y / scale)))
+      }));
+
+      return { found: true, corners: ordered };
+    }
+
+    function computeConvexHull(points) {
+      const pts = [...points].sort((a, b) => (a.x === b.x ? a.y - b.y : a.x - b.x));
+      const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+      const lower = [];
+      for (const p of pts) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+        lower.push(p);
+      }
+      const upper = [];
+      for (let i = pts.length - 1; i >= 0; i--) {
+        const p = pts[i];
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+        upper.push(p);
+      }
+      upper.pop();
+      lower.pop();
+      return lower.concat(upper);
+    }
+
+    function polygonArea(pts) {
+      let a = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const j = (i + 1) % pts.length;
+        a += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
+      }
+      return Math.abs(a) * 0.5;
+    }
+
+    function findMaxAreaQuad(hull) {
+      let pts = hull;
+      if (pts.length > 42) {
+        const step = pts.length / 42;
+        pts = Array.from({ length: 42 }, (_, idx) => hull[Math.floor(idx * step)]);
+      }
+      const n = pts.length;
+      if (n <= 4) return pts;
+
+      let bestArea = -1;
+      let bestQuad = [pts[0], pts[1], pts[2], pts[3]];
+      for (let i = 0; i < n - 3; i++) {
+        for (let j = i + 1; j < n - 2; j++) {
+          for (let k = j + 1; k < n - 1; k++) {
+            for (let l = k + 1; l < n; l++) {
+              const cand = [pts[i], pts[j], pts[k], pts[l]];
+              const area = polygonArea(cand);
+              if (area > bestArea) {
+                bestArea = area;
+                bestQuad = cand;
+              }
+            }
+          }
+        }
+      }
+      return bestQuad;
+    }
+
+    function orderCornersClockwise(pts) {
+      const cx = pts.reduce((s, p) => s + p.x, 0) / 4;
+      const cy = pts.reduce((s, p) => s + p.y, 0) / 4;
+      const sorted = [...pts].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+      let tlIdx = 0;
+      let minSum = Infinity;
+      sorted.forEach((p, idx) => {
+        if (p.x + p.y < minSum) {
+          minSum = p.x + p.y;
+          tlIdx = idx;
+        }
+      });
+      return [
+        sorted[tlIdx],
+        sorted[(tlIdx + 1) % 4],
+        sorted[(tlIdx + 2) % 4],
+        sorted[(tlIdx + 3) % 4]
+      ];
+    }
+
+    document.getElementById('rescanCornersBtn').addEventListener('click', runAutoCornerScan);
+
+    document.getElementById('resetCornersBtn').addEventListener('click', () => {
+      if (!state.imageLoaded) return;
+      setDefaultInsetCorners();
+      drawSourceViewport();
+      rebuildWarpedBaseAndRender();
+      showToast('꼭지점을 기본 안쪽 영역으로 초기화했습니다.', 'info');
+    });
+
+    document.getElementById('resetFullBoundsBtn').addEventListener('click', () => {
+      if (!state.imageLoaded) return;
+      state.corners = [
+        { x: 0, y: 0 },
+        { x: state.srcWidth, y: 0 },
+        { x: state.srcWidth, y: state.srcHeight },
+        { x: 0, y: state.srcHeight }
+      ];
+      drawSourceViewport();
+      rebuildWarpedBaseAndRender();
+      showToast('꼭지점을 이미지 전체 외곽으로 지정했습니다.', 'info');
+    });
+
+    /**
+     * ============================================================================
+     * 3. 좌측 원본 뷰어: 확대/축소(Zoom) & 이동(Pan) & 4꼭지점 정밀 조작 (+ 루페)
+     * ============================================================================
+     */
+    function resizeSourceViewportCanvas() {
+      const rect = els.sourceViewport.getBoundingClientRect();
+      els.sourceCanvas.width = Math.max(280, Math.floor(rect.width));
+      els.sourceCanvas.height = Math.max(320, Math.floor(rect.height));
+    }
+
+    function fitSourceView() {
+      if (!state.imageLoaded) return;
+      resizeSourceViewportCanvas();
+      const cw = els.sourceCanvas.width;
+      const ch = els.sourceCanvas.height;
+      const pad = 44;
+      const fitScale = Math.min((cw - pad) / state.srcWidth, (ch - pad) / state.srcHeight);
+      state.srcView.zoom = Math.max(0.05, fitScale);
+      state.srcView.panX = (cw - state.srcWidth * state.srcView.zoom) * 0.5;
+      state.srcView.panY = (ch - state.srcHeight * state.srcView.zoom) * 0.5;
+      drawSourceViewport();
+    }
+
+    function setSourceZoomCentered(newZoom, anchorX = null, anchorY = null) {
+      if (!state.imageLoaded) return;
+      const clamped = Math.max(0.1, Math.min(8.0, newZoom));
+      const cw = els.sourceCanvas.width;
+      const ch = els.sourceCanvas.height;
+      const cx = anchorX !== null ? anchorX : cw * 0.5;
+      const cy = anchorY !== null ? anchorY : ch * 0.5;
+
+      const imgX = (cx - state.srcView.panX) / state.srcView.zoom;
+      const imgY = (cy - state.srcView.panY) / state.srcView.zoom;
+
+      state.srcView.zoom = clamped;
+      state.srcView.panX = cx - imgX * clamped;
+      state.srcView.panY = cy - imgY * clamped;
+      drawSourceViewport();
+    }
+
+    function drawSourceViewport() {
+      if (!state.imageLoaded) return;
+      const cw = els.sourceCanvas.width;
+      const ch = els.sourceCanvas.height;
+      const { zoom, panX, panY } = state.srcView;
+
+      els.srcZoomText.textContent = `${Math.round(zoom * 100)}%`;
+
+      srcCtx.clearRect(0, 0, cw, ch);
+
+      const imgDrawW = state.srcWidth * zoom;
+      const imgDrawH = state.srcHeight * zoom;
+
+      // 원본 이미지 그리기
+      srcCtx.drawImage(state.sourceImg, panX, panY, imgDrawW, imgDrawH);
+
+      // 뷰포트 좌표로 변환된 4개 꼭지점
+      const pts = state.corners.map((c) => ({
+        x: panX + c.x * zoom,
+        y: panY + c.y * zoom
+      }));
+
+      // 선택 영역 바깥 반투명 어둡게 마스킹
+      srcCtx.save();
+      srcCtx.fillStyle = 'rgba(9, 13, 22, 0.56)';
+      srcCtx.beginPath();
+      srcCtx.rect(0, 0, cw, ch);
+      srcCtx.moveTo(pts[0].x, pts[0].y);
+      srcCtx.lineTo(pts[3].x, pts[3].y);
+      srcCtx.lineTo(pts[2].x, pts[2].y);
+      srcCtx.lineTo(pts[1].x, pts[1].y);
+      srcCtx.closePath();
+      srcCtx.fill();
+
+      // 내부 3x3 원근 보조 격자선
+      srcCtx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      srcCtx.lineWidth = 1;
+      for (let i = 1; i <= 2; i++) {
+        const t = i / 3;
+        srcCtx.beginPath();
+        srcCtx.moveTo(pts[0].x + (pts[1].x - pts[0].x) * t, pts[0].y + (pts[1].y - pts[0].y) * t);
+        srcCtx.lineTo(pts[3].x + (pts[2].x - pts[3].x) * t, pts[3].y + (pts[2].y - pts[3].y) * t);
+        srcCtx.stroke();
+
+        srcCtx.beginPath();
+        srcCtx.moveTo(pts[0].x + (pts[3].x - pts[0].x) * t, pts[0].y + (pts[3].y - pts[0].y) * t);
+        srcCtx.lineTo(pts[1].x + (pts[2].x - pts[1].x) * t, pts[1].y + (pts[2].y - pts[1].y) * t);
+        srcCtx.stroke();
+      }
+
+      // 외곽 사각형 폴리곤 테두리
+      srcCtx.strokeStyle = '#38bdf8';
+      srcCtx.lineWidth = 2.5;
+      srcCtx.beginPath();
+      srcCtx.moveTo(pts[0].x, pts[0].y);
+      srcCtx.lineTo(pts[1].x, pts[1].y);
+      srcCtx.lineTo(pts[2].x, pts[2].y);
+      srcCtx.lineTo(pts[3].x, pts[3].y);
+      srcCtx.closePath();
+      srcCtx.stroke();
+
+      // 4개 꼭지점 핸들
+      const labels = ['1·좌상', '2·우상', '3·우하', '4·좌하'];
+      pts.forEach((p, idx) => {
+        const isSelected = idx === state.selectedCorner || idx === state.draggingCorner;
+        const radius = isSelected ? 13 : 11;
+
+        srcCtx.beginPath();
+        srcCtx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        srcCtx.fillStyle = isSelected ? '#06b6d4' : '#2563eb';
+        srcCtx.fill();
+        srcCtx.lineWidth = 2.5;
+        srcCtx.strokeStyle = '#ffffff';
+        srcCtx.stroke();
+
+        srcCtx.fillStyle = '#ffffff';
+        srcCtx.font = 'bold 11px sans-serif';
+        srcCtx.textAlign = 'center';
+        srcCtx.textBaseline = 'middle';
+        srcCtx.fillText(String(idx + 1), p.x, p.y);
+
+        const tagY = p.y < 32 ? p.y + 22 : p.y - 22;
+        srcCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        srcCtx.fillRect(p.x - 23, tagY - 8, 46, 16);
+        srcCtx.fillStyle = '#f8fafc';
+        srcCtx.font = '10px sans-serif';
+        srcCtx.fillText(labels[idx], p.x, tagY);
+      });
+
+      // 드래그 중일 때 2.5배 정밀 확대경 루페 표시
+      if (state.draggingCorner !== -1) {
+        const active = state.corners[state.draggingCorner];
+        const activeDispX = panX + active.x * zoom;
+        const loupeR = 58;
+        const loupeX = activeDispX < cw * 0.5 ? cw - loupeR - 16 : loupeR + 16;
+        const loupeY = loupeR + 16;
+
+        srcCtx.save();
+        srcCtx.beginPath();
+        srcCtx.arc(loupeX, loupeY, loupeR, 0, Math.PI * 2);
+        srcCtx.clip();
+
+        srcCtx.fillStyle = '#090d16';
+        srcCtx.fillRect(loupeX - loupeR, loupeY - loupeR, loupeR * 2, loupeR * 2);
+
+        const effectiveZoom = Math.max(zoom * 2.5, 1.5);
+        const sampleW = (loupeR * 2) / effectiveZoom;
+        const sampleH = (loupeR * 2) / effectiveZoom;
+        srcCtx.drawImage(
+          state.sourceImg,
+          active.x - sampleW / 2,
+          active.y - sampleH / 2,
+          sampleW,
+          sampleH,
+          loupeX - loupeR,
+          loupeY - loupeR,
+          loupeR * 2,
+          loupeR * 2
+        );
+
+        srcCtx.strokeStyle = '#38bdf8';
+        srcCtx.lineWidth = 1.5;
+        srcCtx.beginPath();
+        srcCtx.moveTo(loupeX - 16, loupeY);
+        srcCtx.lineTo(loupeX + 16, loupeY);
+        srcCtx.moveTo(loupeX, loupeY - 16);
+        srcCtx.lineTo(loupeX, loupeY + 16);
+        srcCtx.stroke();
+        srcCtx.restore();
+
+        srcCtx.beginPath();
+        srcCtx.arc(loupeX, loupeY, loupeR, 0, Math.PI * 2);
+        srcCtx.strokeStyle = '#38bdf8';
+        srcCtx.lineWidth = 3;
+        srcCtx.stroke();
+      }
+
+      srcCtx.restore();
+
+      const sel = state.corners[state.selectedCorner];
+      els.activeCornerCoords.textContent = `꼭지점 #${state.selectedCorner + 1}: (${sel.x}, ${sel.y} px)`;
+    }
+
+    function getSourceCanvasCoords(e) {
+      const rect = els.sourceCanvas.getBoundingClientRect();
+      const dispX = e.clientX - rect.left;
+      const dispY = e.clientY - rect.top;
+      const srcX = (dispX - state.srcView.panX) / state.srcView.zoom;
+      const srcY = (dispY - state.srcView.panY) / state.srcView.zoom;
+      return { dispX, dispY, srcX, srcY };
+    }
+
+    // 좌측 줌 버튼 & 휠 이벤트
+    document.getElementById('srcZoomInBtn').addEventListener('click', () => setSourceZoomCentered(state.srcView.zoom * 1.25));
+    document.getElementById('srcZoomOutBtn').addEventListener('click', () => setSourceZoomCentered(state.srcView.zoom / 1.25));
+    document.getElementById('srcZoomFitBtn').addEventListener('click', fitSourceView);
+    document.getElementById('srcZoom100Btn').addEventListener('click', () => setSourceZoomCentered(1.0));
+
+    els.sourceCanvas.addEventListener('wheel', (e) => {
+      if (!state.imageLoaded) return;
+      e.preventDefault();
+      const rect = els.sourceCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      setSourceZoomCentered(state.srcView.zoom * factor, mx, my);
+    }, { passive: false });
+
+    els.sourceCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    els.sourceCanvas.addEventListener('pointerdown', (e) => {
+      if (!state.imageLoaded) return;
+      const pt = getSourceCanvasCoords(e);
+
+      // 우클릭/중간버튼 또는 Space바 누른 상태에서는 뷰포트 이동(Pan)
+      if (e.button === 1 || e.button === 2 || state.srcView.spacePressed) {
+        state.srcView.isPanning = true;
+        state.srcView.panStartX = pt.dispX - state.srcView.panX;
+        state.srcView.panStartY = pt.dispY - state.srcView.panY;
+        els.sourceCanvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      // 꼭지점 히트 테스트
+      let bestIdx = -1;
+      let minDist = 34;
+      state.corners.forEach((c, idx) => {
+        const cx = state.srcView.panX + c.x * state.srcView.zoom;
+        const cy = state.srcView.panY + c.y * state.srcView.zoom;
+        const d = Math.hypot(cx - pt.dispX, cy - pt.dispY);
+        if (d < minDist) {
+          minDist = d;
+          bestIdx = idx;
+        }
+      });
+
+      if (bestIdx !== -1) {
+        state.draggingCorner = bestIdx;
+        state.selectedCorner = bestIdx;
+        els.sourceCanvas.setPointerCapture(e.pointerId);
+        drawSourceViewport();
+      } else {
+        // 꼭지점 외부 영역 드래그 시 뷰포트 이동(Pan)
+        state.srcView.isPanning = true;
+        state.srcView.panStartX = pt.dispX - state.srcView.panX;
+        state.srcView.panStartY = pt.dispY - state.srcView.panY;
+        els.sourceCanvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    els.sourceCanvas.addEventListener('pointermove', (e) => {
+      if (!state.imageLoaded) return;
+      const pt = getSourceCanvasCoords(e);
+
+      if (state.srcView.isPanning) {
+        state.srcView.panX = pt.dispX - state.srcView.panStartX;
+        state.srcView.panY = pt.dispY - state.srcView.panStartY;
+        drawSourceViewport();
+        return;
+      }
+
+      if (state.draggingCorner !== -1) {
+        state.corners[state.draggingCorner] = {
+          x: Math.max(0, Math.min(state.srcWidth, Math.round(pt.srcX))),
+          y: Math.max(0, Math.min(state.srcHeight, Math.round(pt.srcY)))
+        };
+        drawSourceViewport();
+        rebuildWarpedBaseAndRender();
+      }
+    });
+
+    function endSourcePointer() {
+      if (state.srcView.isPanning) {
+        state.srcView.isPanning = false;
+      }
+      if (state.draggingCorner !== -1) {
+        state.draggingCorner = -1;
+        drawSourceViewport();
+        rebuildWarpedBaseAndRender();
+      }
+    }
+
+    els.sourceCanvas.addEventListener('pointerup', endSourcePointer);
+    els.sourceCanvas.addEventListener('pointercancel', endSourcePointer);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        state.srcView.spacePressed = true;
+      }
+      if (!state.imageLoaded) return;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      const step = e.shiftKey ? 10 : 1;
+      const c = state.corners[state.selectedCorner];
+      let moved = false;
+
+      if (e.key === 'ArrowLeft') { c.x = Math.max(0, c.x - step); moved = true; }
+      else if (e.key === 'ArrowRight') { c.x = Math.min(state.srcWidth, c.x + step); moved = true; }
+      else if (e.key === 'ArrowUp') { c.y = Math.max(0, c.y - step); moved = true; }
+      else if (e.key === 'ArrowDown') { c.y = Math.min(state.srcHeight, c.y + step); moved = true; }
+
+      if (moved) {
+        e.preventDefault();
+        drawSourceViewport();
+        rebuildWarpedBaseAndRender();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') state.srcView.spacePressed = false;
+    });
+
+    /**
+     * ============================================================================
+     * 4. 우측 결과 뷰어: 확대/축소(Zoom) & 이동(Pan) & 원본 비교 렌더링
+     * ============================================================================
+     */
+    function resizeResultViewportCanvas() {
+      const rect = els.resultViewport.getBoundingClientRect();
+      els.resultCanvas.width = Math.max(260, Math.floor(rect.width));
+      els.resultCanvas.height = Math.max(220, Math.floor(rect.height));
+    }
+
+    function fitResultView() {
+      const targetCanvas = state.resView.comparingOriginal ? state.sourceImg : state.finalOutputCanvas;
+      if (!targetCanvas) return;
+      resizeResultViewportCanvas();
+      const cw = els.resultCanvas.width;
+      const ch = els.resultCanvas.height;
+      const tw = targetCanvas.naturalWidth || targetCanvas.width;
+      const th = targetCanvas.naturalHeight || targetCanvas.height;
+      const pad = 28;
+      const fitScale = Math.min((cw - pad) / tw, (ch - pad) / th);
+      state.resView.zoom = Math.max(0.05, fitScale);
+      state.resView.panX = (cw - tw * state.resView.zoom) * 0.5;
+      state.resView.panY = (ch - th * state.resView.zoom) * 0.5;
+      drawResultViewport();
+    }
+
+    function setResultZoomCentered(newZoom, anchorX = null, anchorY = null) {
+      const targetCanvas = state.resView.comparingOriginal ? state.sourceImg : state.finalOutputCanvas;
+      if (!targetCanvas) return;
+      const clamped = Math.max(0.1, Math.min(8.0, newZoom));
+      const cw = els.resultCanvas.width;
+      const ch = els.resultCanvas.height;
+      const cx = anchorX !== null ? anchorX : cw * 0.5;
+      const cy = anchorY !== null ? anchorY : ch * 0.5;
+
+      const imgX = (cx - state.resView.panX) / state.resView.zoom;
+      const imgY = (cy - state.resView.panY) / state.resView.zoom;
+
+      state.resView.zoom = clamped;
+      state.resView.panX = cx - imgX * clamped;
+      state.resView.panY = cy - imgY * clamped;
+      drawResultViewport();
+    }
+
+    function drawResultViewport() {
+      const targetCanvas = state.resView.comparingOriginal ? state.sourceImg : state.finalOutputCanvas;
+      if (!targetCanvas) return;
+      const cw = els.resultCanvas.width;
+      const ch = els.resultCanvas.height;
+      const tw = targetCanvas.naturalWidth || targetCanvas.width;
+      const th = targetCanvas.naturalHeight || targetCanvas.height;
+      const { zoom, panX, panY } = state.resView;
+
+      els.resZoomText.textContent = `${Math.round(zoom * 100)}%`;
+
+      resCtx.clearRect(0, 0, cw, ch);
+      resCtx.imageSmoothingEnabled = zoom < 2.5;
+      resCtx.imageSmoothingQuality = 'high';
+      resCtx.drawImage(targetCanvas, panX, panY, tw * zoom, th * zoom);
+
+      // 외곽 경계선
+      resCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      resCtx.lineWidth = 1;
+      resCtx.strokeRect(panX, panY, tw * zoom, th * zoom);
+    }
+
+    document.getElementById('resZoomInBtn').addEventListener('click', () => setResultZoomCentered(state.resView.zoom * 1.25));
+    document.getElementById('resZoomOutBtn').addEventListener('click', () => setResultZoomCentered(state.resView.zoom / 1.25));
+    document.getElementById('resZoomFitBtn').addEventListener('click', fitResultView);
+    document.getElementById('resZoom100Btn').addEventListener('click', () => setResultZoomCentered(1.0));
+
+    els.resultCanvas.addEventListener('wheel', (e) => {
+      if (!state.finalOutputCanvas) return;
+      e.preventDefault();
+      const rect = els.resultCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      setResultZoomCentered(state.resView.zoom * factor, mx, my);
+    }, { passive: false });
+
+    els.resultCanvas.addEventListener('pointerdown', (e) => {
+      if (!state.finalOutputCanvas) return;
+      const rect = els.resultCanvas.getBoundingClientRect();
+      state.resView.isPanning = true;
+      state.resView.panStartX = (e.clientX - rect.left) - state.resView.panX;
+      state.resView.panStartY = (e.clientY - rect.top) - state.resView.panY;
+      els.resultCanvas.setPointerCapture(e.pointerId);
+    });
+
+    els.resultCanvas.addEventListener('pointermove', (e) => {
+      if (!state.resView.isPanning) return;
+      const rect = els.resultCanvas.getBoundingClientRect();
+      state.resView.panX = (e.clientX - rect.left) - state.resView.panStartX;
+      state.resView.panY = (e.clientY - rect.top) - state.resView.panStartY;
+      drawResultViewport();
+    });
+
+    function endResultPan() {
+      state.resView.isPanning = false;
+    }
+    els.resultCanvas.addEventListener('pointerup', endResultPan);
+    els.resultCanvas.addEventListener('pointercancel', endResultPan);
+
+    // 원본 비교 누르고 보기
+    const compareBtn = document.getElementById('compareHoldBtn');
+    function setCompareMode(active) {
+      if (!state.imageLoaded) return;
+      state.resView.comparingOriginal = active;
+      els.compareIndicator.classList.toggle('hidden', !active);
+      fitResultView();
+    }
+    compareBtn.addEventListener('pointerdown', () => setCompareMode(true));
+    compareBtn.addEventListener('pointerup', () => setCompareMode(false));
+    compareBtn.addEventListener('pointerleave', () => setCompareMode(false));
+
+    /**
+     * ============================================================================
+     * 5. 4점 사각형 원근 왜곡 보정 (3x3 Homography Skewing + Bilinear Interpolation)
+     * ============================================================================
+     */
+    function computeBaseRectDimensions(c) {
+      const topW = Math.hypot(c[1].x - c[0].x, c[1].y - c[0].y);
+      const botW = Math.hypot(c[2].x - c[3].x, c[2].y - c[3].y);
+      const leftH = Math.hypot(c[3].x - c[0].x, c[3].y - c[0].y);
+      const rightH = Math.hypot(c[2].x - c[1].x, c[2].y - c[1].y);
+
+      let w = Math.max(32, Math.round(Math.max(topW, botW)));
+      let h = Math.max(32, Math.round(Math.max(leftH, rightH)));
+
+      const ratios = {
+        'a4p': 1 / 1.4142,
+        'a4l': 1.4142,
+        'card': 9 / 5,
+        '1:1': 1,
+        '4:3': 4 / 3,
+        '16:9': 16 / 9,
+        '3:4': 3 / 4
+      };
+
+      if (ratios[state.aspectMode]) {
+        const r = ratios[state.aspectMode];
+        const area = w * h;
+        w = Math.max(32, Math.round(Math.sqrt(area * r)));
+        h = Math.max(32, Math.round(w / r));
+      }
+
+      const maxDim = 3200;
+      if (w > maxDim || h > maxDim) {
+        const s = maxDim / Math.max(w, h);
+        w = Math.round(w * s);
+        h = Math.round(h * s);
+      }
+
+      return { width: w, height: h };
+    }
+
+    function solveHomography(dstPts, srcPts) {
+      const A = [];
+      const b = [];
+      for (let i = 0; i < 4; i++) {
+        const x = dstPts[i].x, y = dstPts[i].y;
+        const u = srcPts[i].x, v = srcPts[i].y;
+        A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]);
+        b.push(u);
+        A.push([0, 0, 0, x, y, 1, -v * x, -v * y]);
+        b.push(v);
+      }
+      const n = 8;
+      const M = A.map((row, idx) => [...row, b[idx]]);
+      for (let col = 0; col < n; col++) {
+        let maxR = col;
+        for (let r = col + 1; r < n; r++) {
+          if (Math.abs(M[r][col]) > Math.abs(M[maxR][col])) maxR = r;
+        }
+        if (Math.abs(M[maxR][col]) < 1e-9) return null;
+        [M[col], M[maxR]] = [M[maxR], M[col]];
+        const piv = M[col][col];
+        for (let j = col; j <= n; j++) M[col][j] /= piv;
+        for (let r = 0; r < n; r++) {
+          if (r !== col) {
+            const f = M[r][col];
+            for (let j = col; j <= n; j++) M[r][j] -= f * M[col][j];
+          }
+        }
+      }
+      const h = M.map((row) => row[n]);
+      return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+    }
+
+    /**
+     * 1단계 파이프라인: 4꼭지점 원근 보정 + 90도 회전 + 반전 수행 -> warpedBaseCanvas 갱신
+     */
+    function rebuildWarpedBaseAndRender() {
+      if (!state.imageLoaded) return;
+
+      const { width: rawW, height: rawH } = computeBaseRectDimensions(state.corners);
+      const dstPts = [
+        { x: 0, y: 0 },
+        { x: rawW - 1, y: 0 },
+        { x: rawW - 1, y: rawH - 1 },
+        { x: 0, y: rawH - 1 }
+      ];
+
+      const H = solveHomography(dstPts, state.corners);
+      if (!H) return;
+
+      const srcTmp = document.createElement('canvas');
+      srcTmp.width = state.srcWidth;
+      srcTmp.height = state.srcHeight;
+      const stCtx = srcTmp.getContext('2d');
+      stCtx.drawImage(state.sourceImg, 0, 0);
+      const srcData = stCtx.getImageData(0, 0, state.srcWidth, state.srcHeight).data;
+
+      const rawCanvas = document.createElement('canvas');
+      rawCanvas.width = rawW;
+      rawCanvas.height = rawH;
+      const rawCtx = rawCanvas.getContext('2d');
+      const outImgData = rawCtx.createImageData(rawW, rawH);
+      const dstData = outImgData.data;
+
+      const sw = state.srcWidth;
+      const sh = state.srcHeight;
+      const h0 = H[0], h1 = H[1], h2 = H[2];
+      const h3 = H[3], h4 = H[4], h5 = H[5];
+      const h6 = H[6], h7 = H[7], h8 = H[8];
+
+      for (let y = 0; y < rawH; y++) {
+        const rowOffset = y * rawW * 4;
+        const h1y2 = h1 * y + h2;
+        const h4y5 = h4 * y + h5;
+        const h7y8 = h7 * y + h8;
+
+        for (let x = 0; x < rawW; x++) {
+          const denom = h6 * x + h7y8;
+          if (Math.abs(denom) < 1e-7) continue;
+          const u = (h0 * x + h1y2) / denom;
+          const v = (h3 * x + h4y5) / denom;
+
+          if (u >= 0 && u < sw - 1 && v >= 0 && v < sh - 1) {
+            const x0 = u | 0;
+            const y0 = v | 0;
+            const dx = u - x0;
+            const dy = v - y0;
+            const w00 = (1 - dx) * (1 - dy);
+            const w10 = dx * (1 - dy);
+            const w01 = (1 - dx) * dy;
+            const w11 = dx * dy;
+
+            const i00 = (y0 * sw + x0) * 4;
+            const i10 = i00 + 4;
+            const i01 = i00 + sw * 4;
+            const i11 = i01 + 4;
+
+            const dIdx = rowOffset + x * 4;
+            dstData[dIdx]     = srcData[i00] * w00 + srcData[i10] * w10 + srcData[i01] * w01 + srcData[i11] * w11;
+            dstData[dIdx + 1] = srcData[i00 + 1] * w00 + srcData[i10 + 1] * w10 + srcData[i01 + 1] * w01 + srcData[i11 + 1] * w11;
+            dstData[dIdx + 2] = srcData[i00 + 2] * w00 + srcData[i10 + 2] * w10 + srcData[i01 + 2] * w01 + srcData[i11 + 2] * w11;
+            dstData[dIdx + 3] = 255;
+          }
+        }
+      }
+      rawCtx.putImageData(outImgData, 0, 0);
+
+      // 회전 및 좌우/상하 반전 적용
+      const isRotated90 = state.rotationDeg === 90 || state.rotationDeg === 270;
+      const baseW = isRotated90 ? rawH : rawW;
+      const baseH = isRotated90 ? rawW : rawH;
+
+      const baseCanvas = document.createElement('canvas');
+      baseCanvas.width = baseW;
+      baseCanvas.height = baseH;
+      const bCtx = baseCanvas.getContext('2d');
+
+      bCtx.save();
+      bCtx.translate(baseW / 2, baseH / 2);
+      bCtx.rotate((state.rotationDeg * Math.PI) / 180);
+      bCtx.scale(state.flippedH ? -1 : 1, state.flippedV ? -1 : 1);
+      bCtx.drawImage(rawCanvas, -rawW / 2, -rawH / 2);
+      bCtx.restore();
+
+      state.warpedBaseCanvas = baseCanvas;
+      state.baseRectW = baseW;
+      state.baseRectH = baseH;
+
+      // 사용자가 수동으로 해상도를 고정하지 않은 경우 기준 해상도로 동기화
+      if (!state.customResLocked) {
+        state.outWidth = baseW;
+        state.outHeight = baseH;
+      } else if (state.aspectLocked) {
+        const aspect = baseW / baseH;
+        state.outHeight = Math.max(16, Math.round(state.outWidth / aspect));
+      }
+
+      syncResolutionInputsUI();
+      applyImageAdjustmentsAndFilters(true);
+    }
+
+    /**
+     * ============================================================================
+     * 6. 2단계 파이프라인: 목표 해상도 리샘플링 + 밝기/명암/채도 + 선명도(Unsharp Mask) + 12종 필터
+     * ============================================================================
+     */
+    function applyImageAdjustmentsAndFilters(autoFitView = false) {
+      if (!state.warpedBaseCanvas) return;
+
+      const targetW = Math.max(16, Math.min(8000, Math.round(state.outWidth)));
+      const targetH = Math.max(16, Math.min(8000, Math.round(state.outHeight)));
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = targetW;
+      outCanvas.height = targetH;
+      const oCtx = outCanvas.getContext('2d');
+      oCtx.imageSmoothingEnabled = true;
+      oCtx.imageSmoothingQuality = 'high';
+      oCtx.drawImage(state.warpedBaseCanvas, 0, 0, targetW, targetH);
+
+      const imgData = oCtx.getImageData(0, 0, targetW, targetH);
+      const data = imgData.data;
+      const totalPixels = targetW * targetH;
+
+      // 1) 선명도 (Sharpness: 3x3 Unsharp Mask 컨볼루션)
+      if (state.sharpness > 0) {
+        const amount = (state.sharpness / 100) * 1.45;
+        const srcCopy = new Uint8ClampedArray(data);
+        for (let y = 1; y < targetH - 1; y++) {
+          const row = y * targetW;
+          for (let x = 1; x < targetW - 1; x++) {
+            const idx = (row + x) * 4;
+            const top = idx - targetW * 4;
+            const bot = idx + targetW * 4;
+            const left = idx - 4;
+            const right = idx + 4;
+
+            for (let c = 0; c < 3; c++) {
+              const center = srcCopy[idx + c];
+              const blurAvg = (srcCopy[top + c] + srcCopy[bot + c] + srcCopy[left + c] + srcCopy[right + c]) * 0.25;
+              const sharpVal = center + amount * (center - blurAvg);
+              data[idx + c] = sharpVal < 0 ? 0 : sharpVal > 255 ? 255 : sharpVal;
+            }
+          }
+        }
+      }
+
+      // 2) 밝기, 명암, 채도 및 12종 필터 픽셀 연산
+      const brightOffset = (state.brightness / 100) * 255;
+      const cVal = (state.contrast / 100) * 255;
+      const contrastFactor = (259 * (cVal + 255)) / (255 * (259 - cVal));
+      const satFactor = 1 + state.saturation / 100;
+      const fType = state.filterType;
+      const fAlpha = state.filterStrength / 100;
+
+      for (let i = 0; i < totalPixels; i++) {
+        const idx = i * 4;
+        let r = data[idx];
+        let g = data[idx + 1];
+        let b = data[idx + 2];
+
+        // 밝기 & 명암 적용
+        r = contrastFactor * (r - 128) + 128 + brightOffset;
+        g = contrastFactor * (g - 128) + 128 + brightOffset;
+        b = contrastFactor * (b - 128) + 128 + brightOffset;
+
+        // 채도 적용
+        if (satFactor !== 1) {
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          r = lum + (r - lum) * satFactor;
+          g = lum + (g - lum) * satFactor;
+          b = lum + (b - lum) * satFactor;
+        }
+
+        // 필터 적용 (강도 fAlpha에 따라 원본 보정값과 블렌딩)
+        if (fType !== 'none' && fAlpha > 0) {
+          let fr = r, fg = g, fb = b;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+          switch (fType) {
+            case 'magicDoc': {
+              // 문서 배경 화이트닝 + 잉크 글자 진하게 강조
+              const boost = (lum - 135) * 1.9 + 155;
+              const whiten = boost > 210 ? 255 : boost < 45 ? boost * 0.6 : boost;
+              const ratio = lum > 1 ? whiten / lum : 1;
+              fr = r * ratio * 0.85 + whiten * 0.15;
+              fg = g * ratio * 0.85 + whiten * 0.15;
+              fb = b * ratio * 0.85 + whiten * 0.15;
+              break;
+            }
+            case 'scanBw': {
+              // 고대비 문서 스캔 흑백
+              const bw = lum > 142 ? 255 : lum < 95 ? 12 : (lum - 95) * 5.1;
+              fr = fg = fb = bw;
+              break;
+            }
+            case 'grayscale': {
+              fr = fg = fb = lum;
+              break;
+            }
+            case 'vivid': {
+              fr = lum + (r - lum) * 1.48;
+              fg = lum + (g - lum) * 1.48;
+              fb = lum + (b - lum) * 1.48;
+              fr = (fr - 128) * 1.12 + 128;
+              fg = (fg - 128) * 1.12 + 128;
+              fb = (fb - 128) * 1.12 + 128;
+              break;
+            }
+            case 'warm': {
+              fr = r * 1.12 + 12;
+              fg = g * 1.03 + 4;
+              fb = b * 0.86 - 8;
+              break;
+            }
+            case 'cool': {
+              fr = r * 0.88 - 6;
+              fg = g * 1.01 + 3;
+              fb = b * 1.16 + 14;
+              break;
+            }
+            case 'sepia': {
+              fr = r * 0.393 + g * 0.769 + b * 0.189;
+              fg = r * 0.349 + g * 0.686 + b * 0.168;
+              fb = r * 0.272 + g * 0.534 + b * 0.131;
+              break;
+            }
+            case 'vintage': {
+              fr = r * 0.92 + 22;
+              fg = g * 0.88 + 16;
+              fb = b * 0.74 + 28;
+              break;
+            }
+            case 'noir': {
+              const noir = (lum - 128) * 1.65 + 122;
+              fr = fg = fb = noir;
+              break;
+            }
+            case 'blueprint': {
+              const inv = 255 - lum;
+              fr = inv * 0.16;
+              fg = inv * 0.48 + 20;
+              fb = inv * 0.95 + 55;
+              break;
+            }
+            case 'invert': {
+              fr = 255 - r;
+              fg = 255 - g;
+              fb = 255 - b;
+              break;
+            }
+          }
+
+          r = r + (fr - r) * fAlpha;
+          g = g + (fg - g) * fAlpha;
+          b = b + (fb - b) * fAlpha;
+        }
+
+        data[idx]     = r < 0 ? 0 : r > 255 ? 255 : r;
+        data[idx + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+        data[idx + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+      }
+
+      oCtx.putImageData(imgData, 0, 0);
+      state.finalOutputCanvas = outCanvas;
+
+      // 해상도 배지 및 저장 버튼 텍스트 동기화
+      const mp = ((targetW * targetH) / 1000000).toFixed(2);
+      els.rectifiedResBadge.textContent = `${targetW} × ${targetH} px`;
+      els.metaOutDimensions.textContent = `${targetW}×${targetH}`;
+      els.resInfoBaseText.textContent = `${state.baseRectW} × ${state.baseRectH}`;
+      els.resInfoOutText.textContent = `${targetW} × ${targetH}`;
+      els.resInfoMpText.textContent = `${mp} MP`;
+      els.exportSummaryRes.textContent = `${targetW} × ${targetH} px`;
+      els.exportSummaryFilter.textContent = FILTER_LABELS[fType] || '원본';
+
+      updateDownloadButtonLabel();
+
+      if (autoFitView) {
+        fitResultView();
+      } else {
+        drawResultViewport();
+      }
+      updateEstimatedFileSize();
+    }
+
+    /**
+     * ============================================================================
+     * 7. 해상도 조절 & 기하 변형 & 화질/필터 UI 이벤트 연결
+     * ============================================================================
+     */
+    function syncResolutionInputsUI() {
+      els.outWidthInput.value = state.outWidth;
+      els.outHeightInput.value = state.outHeight;
+    }
+
+    els.outWidthInput.addEventListener('change', () => {
+      if (!state.imageLoaded) return;
+      const newW = Math.max(16, Math.min(8000, parseInt(els.outWidthInput.value, 10) || state.baseRectW));
+      state.customResLocked = true;
+      state.outWidth = newW;
+      if (state.aspectLocked && state.baseRectH > 0) {
+        const ratio = state.baseRectW / state.baseRectH;
+        state.outHeight = Math.max(16, Math.round(newW / ratio));
+      }
+      syncResolutionInputsUI();
+      applyImageAdjustmentsAndFilters(true);
+    });
+
+    els.outHeightInput.addEventListener('change', () => {
+      if (!state.imageLoaded) return;
+      const newH = Math.max(16, Math.min(8000, parseInt(els.outHeightInput.value, 10) || state.baseRectH));
+      state.customResLocked = true;
+      state.outHeight = newH;
+      if (state.aspectLocked && state.baseRectW > 0) {
+        const ratio = state.baseRectW / state.baseRectH;
+        state.outWidth = Math.max(16, Math.round(newH * ratio));
+      }
+      syncResolutionInputsUI();
+      applyImageAdjustmentsAndFilters(true);
+    });
+
+    els.lockAspectBtn.addEventListener('click', () => {
+      state.aspectLocked = !state.aspectLocked;
+      if (state.aspectLocked) {
+        els.lockAspectBtn.textContent = '🔒 비율 유지';
+        els.lockAspectBtn.className = 'px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition mb-[1px]';
+      } else {
+        els.lockAspectBtn.textContent = '🔓 자유 비율';
+        els.lockAspectBtn.className = 'px-2.5 py-1.5 rounded-lg bg-canvasbg-800 text-slate-300 border border-slate-700 text-xs font-medium transition mb-[1px]';
+      }
+    });
+
+    document.getElementById('resetResBtn').addEventListener('click', () => {
+      if (!state.imageLoaded) return;
+      state.customResLocked = false;
+      state.outWidth = state.baseRectW;
+      state.outHeight = state.baseRectH;
+      syncResolutionInputsUI();
+      applyImageAdjustmentsAndFilters(true);
+      showToast('보정 기준 해상도(100%)로 복원했습니다.', 'info');
+    });
+
+    // 배율 빠른 조절 버튼
+    document.querySelectorAll('.res-scale-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!state.imageLoaded) return;
+        const scale = parseFloat(btn.dataset.resScale) || 1;
+        state.customResLocked = scale !== 1;
+        state.outWidth = Math.max(16, Math.round(state.baseRectW * scale));
+        state.outHeight = Math.max(16, Math.round(state.baseRectH * scale));
+        syncResolutionInputsUI();
+        applyImageAdjustmentsAndFilters(true);
+      });
+    });
+
+    // 표준 해상도 프리셋 버튼 (장변 기준 비율 유지 스케일링)
+    document.querySelectorAll('.res-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!state.imageLoaded) return;
+        const longEdge = parseInt(btn.dataset.resPreset, 10) || 1920;
+        const ratio = state.baseRectW / state.baseRectH;
+        state.customResLocked = true;
+        if (ratio >= 1) {
+          state.outWidth = longEdge;
+          state.outHeight = Math.max(16, Math.round(longEdge / ratio));
+        } else {
+          state.outHeight = longEdge;
+          state.outWidth = Math.max(16, Math.round(longEdge * ratio));
+        }
+        syncResolutionInputsUI();
+        applyImageAdjustmentsAndFilters(true);
+        showToast(`출력 해상도를 ${state.outWidth} × ${state.outHeight} px로 조정했습니다.`, 'info');
+      });
+    });
+
+    // 사각형 원근 비율 프리셋
+    document.querySelectorAll('.aspect-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.aspect-btn').forEach((b) => {
+          b.className = 'aspect-btn py-1.5 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700';
+        });
+        btn.className = 'aspect-btn py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+        state.aspectMode = btn.dataset.aspect;
+        state.customResLocked = false;
+        rebuildWarpedBaseAndRender();
+      });
+    });
+
+    // 회전 및 반전
+    document.getElementById('rotate90Btn').addEventListener('click', () => {
+      state.rotationDeg = (state.rotationDeg + 90) % 360;
+      if (state.customResLocked) {
+        [state.outWidth, state.outHeight] = [state.outHeight, state.outWidth];
+      }
+      rebuildWarpedBaseAndRender();
+    });
+
+    document.getElementById('flipHorizBtn').addEventListener('click', () => {
+      state.flippedH = !state.flippedH;
+      rebuildWarpedBaseAndRender();
+    });
+
+    document.getElementById('flipVertBtn').addEventListener('click', () => {
+      state.flippedV = !state.flippedV;
+      rebuildWarpedBaseAndRender();
+    });
+
+    // 화질 슬라이더 (밝기, 명암, 선명도, 채도)
+    function bindAdjustmentSlider(rangeEl, textEl, stateKey) {
+      rangeEl.addEventListener('input', () => {
+        const val = parseInt(rangeEl.value, 10);
+        state[stateKey] = val;
+        textEl.textContent = val > 0 && stateKey !== 'sharpness' ? `+${val}` : String(val);
+        applyImageAdjustmentsAndFilters(false);
+      });
+    }
+
+    bindAdjustmentSlider(els.brightnessRange, els.brightnessValText, 'brightness');
+    bindAdjustmentSlider(els.contrastRange, els.contrastValText, 'contrast');
+    bindAdjustmentSlider(els.sharpnessRange, els.sharpnessValText, 'sharpness');
+    bindAdjustmentSlider(els.saturationRange, els.saturationValText, 'saturation');
+
+    // 항목별 개별 초기화 버튼
+    document.querySelectorAll('[data-reset-adj]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.resetAdj;
+        state[key] = 0;
+        if (key === 'brightness') { els.brightnessRange.value = 0; els.brightnessValText.textContent = '0'; }
+        if (key === 'contrast') { els.contrastRange.value = 0; els.contrastValText.textContent = '0'; }
+        if (key === 'sharpness') { els.sharpnessRange.value = 0; els.sharpnessValText.textContent = '0'; }
+        if (key === 'saturation') { els.saturationRange.value = 0; els.saturationValText.textContent = '0'; }
+        applyImageAdjustmentsAndFilters(false);
+      });
+    });
+
+    // 전체 화질/필터 초기화 버튼
+    document.getElementById('resetAllAdjustBtn').addEventListener('click', () => {
+      state.brightness = 0;
+      state.contrast = 0;
+      state.sharpness = 0;
+      state.saturation = 0;
+      state.filterType = 'none';
+      state.filterStrength = 100;
+
+      els.brightnessRange.value = 0; els.brightnessValText.textContent = '0';
+      els.contrastRange.value = 0; els.contrastValText.textContent = '0';
+      els.sharpnessRange.value = 0; els.sharpnessValText.textContent = '0';
+      els.saturationRange.value = 0; els.saturationValText.textContent = '0';
+      els.filterStrengthRange.value = 100; els.filterStrengthText.textContent = '100%';
+
+      document.querySelectorAll('.filter-preset-btn').forEach((b) => {
+        b.className = b.dataset.filter === 'none'
+          ? 'filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white border border-indigo-400/50'
+          : 'filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent';
+      });
+      applyImageAdjustmentsAndFilters(false);
+      showToast('모든 화질 및 필터 보정을 초기화했습니다.', 'info');
+    });
+
+    // 12종 필터 프리셋 버튼
+    document.querySelectorAll('.filter-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-preset-btn').forEach((b) => {
+          b.className = 'filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent';
+        });
+        btn.className = 'filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white border border-indigo-400/50';
+        state.filterType = btn.dataset.filter;
+        applyImageAdjustmentsAndFilters(false);
+      });
+    });
+
+    els.filterStrengthRange.addEventListener('input', () => {
+      state.filterStrength = parseInt(els.filterStrengthRange.value, 10);
+      els.filterStrengthText.textContent = `${state.filterStrength}%`;
+      applyImageAdjustmentsAndFilters(false);
+    });
+
+    /**
+     * ============================================================================
+     * 8. 다중 포맷 (JPG, PNG, WebP, BMP) 저장 및 파일 크기 예측
+     * ============================================================================
+     */
+    function updateDownloadButtonLabel() {
+      const extNames = {
+        'image/jpeg': 'JPG',
+        'image/png': 'PNG',
+        'image/webp': 'WebP',
+        'image/bmp': 'BMP'
+      };
+      const ext = extNames[state.format] || 'JPG';
+      els.downloadBtnLabel.textContent = `보정된 이미지 저장 (${ext} · ${state.outWidth}×${state.outHeight})`;
+    }
+
+    els.outputFormatSelect.addEventListener('change', () => {
+      state.format = els.outputFormatSelect.value;
+      updateDownloadButtonLabel();
+
+      const supportsQuality = state.format === 'image/jpeg' || state.format === 'image/webp';
+      els.qualityControlBox.classList.toggle('opacity-40', !supportsQuality);
+      els.qualityRange.disabled = !supportsQuality;
+
+      updateEstimatedFileSize();
+    });
+
+    els.qualityRange.addEventListener('input', () => {
+      const q = parseInt(els.qualityRange.value, 10);
+      state.quality = q / 100;
+      els.qualityValText.textContent = `${q}%`;
+      updateEstimatedFileSize();
+    });
+
+    function encodeCanvasToBmpBlob(canvas) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+
+      const rowStride = Math.floor((w * 3 + 3) / 4) * 4;
+      const pixelArraySize = rowStride * h;
+      const fileSize = 54 + pixelArraySize;
+
+      const buffer = new ArrayBuffer(fileSize);
+      const view = new DataView(buffer);
+
+      view.setUint8(0, 0x42);
+      view.setUint8(1, 0x4D);
+      view.setUint32(2, fileSize, true);
+      view.setUint32(10, 54, true);
+
+      view.setUint32(14, 40, true);
+      view.setInt32(18, w, true);
+      view.setInt32(22, h, true);
+      view.setUint16(26, 1, true);
+      view.setUint16(28, 24, true);
+      view.setUint32(34, pixelArraySize, true);
+
+      const bytes = new Uint8Array(buffer);
+      let dstOffset = 54;
+      for (let y = h - 1; y >= 0; y--) {
+        const srcRow = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          const s = srcRow + x * 4;
+          const d = dstOffset + x * 3;
+          bytes[d] = imgData[s + 2];
+          bytes[d + 1] = imgData[s + 1];
+          bytes[d + 2] = imgData[s];
+        }
+        dstOffset += rowStride;
+      }
+      return new Blob([buffer], { type: 'image/bmp' });
+    }
+
+    function createExportBlob(callback) {
+      if (!state.finalOutputCanvas) return;
+      if (state.format === 'image/bmp') {
+        callback(encodeCanvasToBmpBlob(state.finalOutputCanvas));
+      } else {
+        state.finalOutputCanvas.toBlob((blob) => callback(blob), state.format, state.quality);
+      }
+    }
+
+    let estimateTimer = null;
+    function updateEstimatedFileSize() {
+      if (!state.finalOutputCanvas) return;
+      clearTimeout(estimateTimer);
+      estimateTimer = setTimeout(() => {
+        createExportBlob((blob) => {
+          if (!blob) return;
+          const kb = blob.size / 1024;
+          const sizeText = kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${Math.round(kb)} KB`;
+          els.estimatedSizeBadge.textContent = `예상 용량: ${sizeText}`;
+        });
+      }, 120);
+    }
+
+    els.downloadImageBtn.addEventListener('click', () => {
+      if (!state.finalOutputCanvas) return;
+      const extMap = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+        'image/bmp': 'bmp'
+      };
+      const ext = extMap[state.format] || 'jpg';
+      const baseName = (els.saveFileNameInput.value || '보정된_이미지').trim();
+
+      createExportBlob((blob) => {
+        if (!blob) {
+          showToast('이미지 파일 생성에 실패했습니다.', 'error');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${baseName}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        showToast(`'${baseName}.${ext}' (${state.outWidth}×${state.outHeight} px) 저장 완료!`, 'success');
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.imageLoaded) {
+        fitSourceView();
+        fitResultView();
+      }
+    });
+  </script>
+</body>
+</html>

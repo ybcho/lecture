@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGMAX Repository 파일 관리자</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --bg-app: #f1f5f9;
+    --bg-surface: #ffffff;
+    --bg-sidebar: #f8fafc;
+    --bg-hover: #eef2ff;
+    --bg-selected: #dbeafe;
+    --border-color: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text-main: #0f172a;
+    --text-sub: #334155;
+    --text-muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input, select, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  @media print {
+    html, body {
+      display: none !important;
+      visibility: hidden !important;
+    }
+  }
+
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-app);
+    color: var(--text-main);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  body.resizing-col {
+    cursor: col-resize !important;
+  }
+
+  body.resizing-col iframe,
+  body.resizing-col video {
+    pointer-events: none !important;
+  }
+
+  body.resizing-col .sidebar {
+    transition: none !important;
+  }
+
+  /* Top Repository Control Bar (Compact) */
+  .topbar {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 7px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #1e293b;
+    z-index: 30;
+  }
+
+  .brand-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    margin-right: 2px;
+    white-space: nowrap;
+  }
+
+  .brand-badge {
+    background: #2563eb;
+    color: #ffffff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+
+  .url-form {
+    display: flex;
+    flex: 1;
+    min-width: 280px;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .url-input {
+    flex: 1;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .url-input:focus {
+    border-color: #38bdf8;
+    background: #0f172a;
+  }
+
+  .branch-select, .token-input {
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #e2e8f0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    outline: none;
+  }
+
+  .token-input {
+    width: 135px;
+  }
+
+  .btn {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+
+  .btn-dark {
+    background: #1e293b;
+    color: #e2e8f0;
+    border-color: #334155;
+  }
+
+  .btn-dark:hover {
+    background: #334155;
+    color: #ffffff;
+  }
+
+  .btn-light {
+    background: #ffffff;
+    color: var(--text-sub);
+    border-color: var(--border-color);
+    height: 27px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+
+  .btn-light:hover {
+    background: #f1f5f9;
+    color: var(--text-main);
+  }
+
+  .btn-light.active {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border-color: #93c5fd;
+  }
+
+  /* Status Banner */
+  .status-banner {
+    background: #eff6ff;
+    color: #1e40af;
+    border-bottom: 1px solid #bfdbfe;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .status-banner.error {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-bottom-color: #fecaca;
+  }
+
+  /* Main Workspace Layout */
+  .workspace {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Left Sidebar (Resizable & Collapsible) */
+  .sidebar {
+    width: 280px;
+    min-width: 170px;
+    max-width: 680px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex-shrink: 0;
+    transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                min-width 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.16s ease;
+  }
+
+  .sidebar.collapsed {
+    width: 0 !important;
+    min-width: 0 !important;
+    border-right: none;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .sidebar-header {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: #ffffff;
+  }
+
+  .sidebar-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  .sidebar-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-sub);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  .tree-actions {
+    display: flex;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    border: 1px solid var(--border-light);
+    background: #f8fafc;
+    color: var(--text-sub);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .icon-btn:hover {
+    background: #e2e8f0;
+    color: var(--text-main);
+  }
+
+  .icon-btn.hide-btn {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+  }
+
+  .icon-btn.hide-btn:hover {
+    background: #dbeafe;
+  }
+
+  .tree-search {
+    width: 100%;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    font-size: 11.5px;
+    background: #f8fafc;
+    outline: none;
+  }
+
+  .tree-search:focus {
+    background: #ffffff;
+    border-color: var(--primary);
+  }
+
+  .tree-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0 14px;
+  }
+
+  .tree-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 27px;
+    padding-right: 8px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--text-sub);
+    border-left: 3px solid transparent;
+    white-space: nowrap;
+  }
+
+  .tree-row:hover {
+    background: var(--bg-hover);
+  }
+
+  .tree-row.selected {
+    background: var(--bg-selected);
+    color: #1e3a8a;
+    font-weight: 700;
+    border-left-color: var(--primary);
+  }
+
+  .tree-caret {
+    width: 13px;
+    text-align: center;
+    font-size: 10.5px;
+    color: #64748b;
+    flex-shrink: 0;
+  }
+
+  .tree-caret.empty {
+    visibility: hidden;
+  }
+
+  .node-icon {
+    font-size: 13.5px;
+    flex-shrink: 0;
+  }
+
+  .node-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tree-children {
+    display: none;
+  }
+
+  .tree-children.expanded {
+    display: block;
+  }
+
+  /* Extension Badges */
+  .ext-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: #334155;
+    flex-shrink: 0;
+    line-height: 1.2;
+  }
+
+  .ext-img   { background: #dcfce7; color: #166534; }
+  .ext-video { background: #fae8ff; color: #86198f; }
+  .ext-audio { background: #ede9fe; color: #5b21b6; }
+  .ext-html  { background: #ffedd5; color: #9a3412; }
+  .ext-pdf   { background: #fee2e2; color: #991b1b; }
+  .ext-hwpx  { background: #e0f2fe; color: #075985; }
+  .ext-pptx  { background: #fef3c7; color: #92400e; }
+  .ext-xlsx  { background: #d1fae5; color: #065f46; }
+  .ext-docx  { background: #dbeafe; color: #1e40af; }
+  .ext-code  { background: #f1f5f9; color: #475569; }
+
+  /* Resizer & Edge Collapse/Expand Handle */
+  .resizer {
+    width: 7px;
+    background: #f1f5f9;
+    border-right: 1px solid #cbd5e1;
+    cursor: col-resize;
+    transition: background 0.15s, width 0.15s;
+    flex-shrink: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 15;
+  }
+
+  .resizer:hover, .resizer.dragging {
+    background: #bfdbfe;
+    border-right-color: #60a5fa;
+  }
+
+  .resizer.collapsed {
+    width: 15px;
+    background: #e2e8f0;
+  }
+
+  .resizer.collapsed:hover {
+    background: #dbeafe;
+  }
+
+  .resizer-toggle-btn {
+    width: 15px;
+    height: 40px;
+    border-radius: 4px;
+    border: 1px solid #94a3b8;
+    background: #ffffff;
+    color: #334155;
+    font-size: 9.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+    transition: all 0.15s;
+    padding: 0;
+    line-height: 1;
+  }
+
+  .resizer-toggle-btn:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #1d4ed8;
+  }
+
+  /* Main Pane */
+  .main-pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--bg-surface);
+  }
+
+  /* Single Unified Compact Viewer Top Bar (No Duplicate Info) */
+  .viewer-topbar {
+    padding: 6px 12px;
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-height: 40px;
+    z-index: 20;
+  }
+
+  .viewer-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+
+  .header-divider {
+    width: 1px;
+    height: 18px;
+    background: var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .selected-file-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .header-file-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .header-file-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 340px;
+  }
+
+  .header-meta-chip {
+    background: #f1f5f9;
+    border: 1px solid var(--border-light);
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  .viewer-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .format-controls-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .zoom-controls-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #f8fafc;
+    border: 1px solid var(--border-light);
+    padding: 2px 4px;
+    border-radius: 6px;
+  }
+
+  .zoom-reset-btn {
+    min-width: 50px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+  }
+
+  /* Viewer Stage */
+  .viewer-stage {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    position: relative;
+    background: #f8fafc;
+  }
+
+  /* Floating Zoom Toast */
+  .viewer-zoom-toast {
+    position: fixed;
+    bottom: 16px;
+    right: 20px;
+    background: rgba(15, 23, 42, 0.88);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.16s ease, transform 0.16s ease;
+    z-index: 60;
+  }
+
+  .viewer-zoom-toast.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Folder View (Compact) */
+  .folder-view {
+    padding: 14px 16px;
+    max-width: 980px;
+    margin: 0 auto;
+    transform-origin: top left;
+  }
+
+  .folder-summary-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .summary-card {
+    background: #ffffff;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 10px 12px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  .summary-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  .summary-val {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .file-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 12.5px;
+  }
+
+  .file-table th {
+    background: #f1f5f9;
+    text-align: left;
+    padding: 8px 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .file-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border-light);
+    color: var(--text-main);
+  }
+
+  .file-table tbody tr {
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  .file-table tbody tr:hover {
+    background: #eff6ff;
+  }
+
+  /* Image Viewer */
+  .image-viewer-wrap {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    padding: 16px;
+    background: #e2e8f0;
+  }
+
+  .image-viewer-wrap.checkerboard {
+    background-image:
+      linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+      linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+      linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  }
+
+  #previewImg {
+    margin: auto;
+    flex-shrink: 0;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transition: width 0.1s ease-out, height 0.1s ease-out, transform 0.15s ease;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
+    pointer-events: none;
+  }
+
+  /* Video & Audio Viewer */
+  .media-viewer-wrap {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: #0f172a;
+    gap: 12px;
+    overflow: auto;
+  }
+
+  .media-viewer-wrap.video-mode {
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .preview-video {
+    margin: auto;
+    flex-shrink: 0;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #000000;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    outline: none;
+    transition: width 0.1s ease-out, height 0.1s ease-out;
+  }
+
+  .audio-player-card {
+    width: 100%;
+    max-width: 480px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    color: #f8fafc;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .media-error-box {
+    max-width: 520px;
+    margin: auto;
+    background: #1e293b;
+    border: 1px solid #ef4444;
+    border-radius: 10px;
+    padding: 20px;
+    color: #fecaca;
+    text-align: center;
+    line-height: 1.6;
+    font-size: 13px;
+  }
+
+  /* Scalable Frame Viewport (HTML & PDF Zoom + Ctrl+Wheel Support) */
+  .scalable-frame-viewport {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    position: relative;
+    background: #525659;
+  }
+
+  .scalable-frame-viewport.html-bg {
+    background: #ffffff;
+  }
+
+  .scalable-frame-spacer {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .scalable-iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+    transform-origin: 0 0;
+  }
+
+  /* Transparent Ctrl+Wheel Capture Shield over Iframes/PDFs */
+  .ctrl-wheel-shield {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    pointer-events: none;
+    background: transparent;
+  }
+
+  body.ctrl-key-held .ctrl-wheel-shield {
+    pointer-events: auto;
+    cursor: zoom-in;
+  }
+
+  /* Code / Text Viewer */
+  .code-viewer {
+    margin: 0;
+    padding: 14px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #e2e8f0;
+    background: #0f172a;
+    min-height: 100%;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Document Paper (HWPX / DOCX / Markdown) */
+  .doc-paper-wrap {
+    padding: 16px 14px;
+    min-height: 100%;
+    background: #e2e8f0;
+  }
+
+  .doc-paper {
+    max-width: 780px;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 28px 34px;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    line-height: 1.7;
+    font-size: 14px;
+    color: #1e293b;
+  }
+
+  .doc-paper h1 {
+    font-size: 20px;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .doc-paper h2 {
+    font-size: 16px;
+    margin: 18px 0 8px;
+    color: #0f172a;
+  }
+
+  .doc-paper h3 {
+    font-size: 14.5px;
+    margin: 14px 0 6px;
+  }
+
+  .doc-paper p {
+    margin-bottom: 9px;
+  }
+
+  .doc-paper table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 12.5px;
+  }
+
+  .doc-paper th, .doc-paper td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 9px;
+    text-align: left;
+  }
+
+  .doc-paper th {
+    background: #f1f5f9;
+    font-weight: 700;
+  }
+
+  /* PPTX Viewer */
+  .pptx-workspace {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .pptx-thumbs {
+    width: 185px;
+    background: #1e293b;
+    padding: 10px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .pptx-thumb-item {
+    background: #334155;
+    color: #e2e8f0;
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    cursor: pointer;
+    border: 2px solid transparent;
+  }
+
+  .pptx-thumb-item.active {
+    border-color: #38bdf8;
+    background: #0f172a;
+  }
+
+  .pptx-stage {
+    flex: 1;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #cbd5e1;
+    overflow: auto;
+  }
+
+  .pptx-slide-card {
+    margin: auto;
+    width: 100%;
+    max-width: 780px;
+    min-height: 400px;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 28px 34px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .pptx-slide-title {
+    font-size: 21px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #2563eb;
+  }
+
+  .pptx-slide-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  /* XLSX Viewer */
+  .xlsx-wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .xlsx-sheet-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 6px 10px 0;
+    background: #e2e8f0;
+    border-bottom: 1px solid #cbd5e1;
+    overflow-x: auto;
+  }
+
+  .xlsx-tab {
+    padding: 5px 12px;
+    border: 1px solid #cbd5e1;
+    border-bottom: none;
+    border-radius: 5px 5px 0 0;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .xlsx-tab.active {
+    background: #ffffff;
+    color: #15803d;
+  }
+
+  .xlsx-grid-scroll {
+    flex: 1;
+    overflow: auto;
+    background: #ffffff;
+  }
+
+  .xlsx-table {
+    border-collapse: collapse;
+    font-size: 12px;
+    min-width: 100%;
+  }
+
+  .xlsx-table th, .xlsx-table td {
+    border: 1px solid #cbd5e1;
+    padding: 5px 9px;
+    white-space: nowrap;
+  }
+
+  .xlsx-table thead th {
+    background: #f8fafc;
+    font-weight: 700;
+    color: #334155;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .xlsx-table tbody th {
+    background: #f8fafc;
+    color: #64748b;
+    text-align: center;
+    width: 38px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Repository URL Bar -->
+  <header class="topbar">
+    <div class="brand-title">
+      <span>📁 SIGMAX RepoExplorer</span>
+      <span class="brand-badge">Universal Viewer</span>
+    </div>
+
+    <form class="url-form" id="repoForm">
+      <input
+        type="text"
+        id="repoUrlInput"
+        class="url-input"
+        value="https://ybcho.github.io/sigmax/"
+        placeholder="Repository URL 입력 (예: https://ybcho.github.io/sigmax/ 또는 https://github.com/ybcho/sigmax)"
+        title="GitHub Pages URL 또는 GitHub Repository URL"
+      />
+      <select id="branchSelect" class="branch-select" title="브랜치 선택">
+        <option value="main">main</option>
+      </select>
+      <input
+        type="password"
+        id="tokenInput"
+        class="token-input"
+        placeholder="GitHub Token (선택)"
+        title="비공개 저장소 접근 또는 API 호출 한도 증가용 토큰"
+      />
+      <button type="submit" class="btn btn-primary">불러오기</button>
+    </form>
+
+    <div style="display:flex; gap:5px; align-items:center;">
+      <button type="button" class="btn btn-dark" id="resetDefaultBtn" title="기본 저장소 다시 불러오기">SIGMAX 기본 URL</button>
+      <button type="button" class="btn btn-dark" id="openLocalFolderBtn" title="내 PC의 로컬 폴더 열기">로컬 폴더</button>
+      <input type="file" id="localFolderInput" webkitdirectory directory multiple style="display:none" />
+    </div>
+  </header>
+
+  <div id="statusBanner" class="status-banner" style="display:none;"></div>
+
+  <!-- Main Workspace -->
+  <div class="workspace" id="workspace">
+    <!-- Left Directory Tree Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <span class="sidebar-title">📂 Directory Tree</span>
+          <div class="tree-actions">
+            <button type="button" class="icon-btn" id="expandAllBtn">모두 펼치기</button>
+            <button type="button" class="icon-btn" id="collapseAllBtn">모두 접기</button>
+            <button type="button" class="icon-btn hide-btn" id="hideSidebarBtn" title="파일 트리 숨기기">◀ 숨기기</button>
+          </div>
+        </div>
+        <input type="text" id="treeFilterInput" class="tree-search" placeholder="폴더 또는 파일명 검색..." />
+      </div>
+      <div class="tree-container" id="treeContainer"></div>
+    </aside>
+
+    <!-- Draggable Splitter & Edge Toggle Handle -->
+    <div class="resizer" id="resizer" title="드래그하여 좌우 폭 조절 · 더블클릭하여 숨기기/열기">
+      <button type="button" class="resizer-toggle-btn" id="resizerToggleBtn" title="파일 트리 숨기기">◀</button>
+    </div>
+
+    <!-- Right Compact Viewer Pane -->
+    <main class="main-pane">
+      <!-- Single Compact Top Bar: Selected File Name, Format Category, File Size on Left + Format Controls & Universal Zoom on Right -->
+      <div class="viewer-topbar" id="viewerTopbar">
+        <div class="viewer-topbar-left">
+          <button type="button" class="btn btn-light" id="toggleSidebarBtn" title="왼쪽 파일 트리 열기/숨기기 (Ctrl+\)">◀ 트리 숨기기</button>
+          <span class="header-divider"></span>
+          <div class="selected-file-summary" id="selectedFileSummary">
+            <span class="header-file-icon" id="detailIcon">📁</span>
+            <span class="header-file-name" id="detailName" title="sigmax">sigmax</span>
+            <span class="ext-pill ext-code" id="detailBadge">양식분류: FOLDER</span>
+            <span class="header-meta-chip" id="detailSize">파일크기: 0 B</span>
+          </div>
+        </div>
+
+        <div class="viewer-topbar-right">
+          <div class="format-controls-group" id="formatControls"></div>
+          <div class="zoom-controls-group" title="확대 / 축소 (Ctrl + 마우스휠, 단축키: + / - / 0)">
+            <button type="button" class="btn btn-light" id="globalZoomOutBtn" title="축소 (-)">🔍 -</button>
+            <button type="button" class="btn btn-light zoom-reset-btn" id="globalZoomResetBtn" title="기본 크기 (100% · 단축키: 0)">100%</button>
+            <button type="button" class="btn btn-light" id="globalZoomInBtn" title="확대 (+)">🔍 +</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="viewer-stage" id="viewerStage"></div>
+    </main>
+  </div>
+
+  <!-- Ctrl+Wheel Capture Shield for Iframes / PDFs -->
+  <div class="ctrl-wheel-shield" id="ctrlWheelShield"></div>
+
+  <!-- Floating Zoom Indicator Toast -->
+  <div class="viewer-zoom-toast" id="viewerZoomToast">🔍 100%</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================================
+   * 0. Right-Click, DevTools, View-Source, Copy & Print Protection
+   * ============================================================================ */
+  function isEditableTarget(target) {
+    if (!target || !target.tagName) return false;
+    const tag = target.tagName.toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  }
+
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+
+  document.addEventListener('copy', (e) => {
+    if (!isEditableTarget(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  document.addEventListener('cut', (e) => {
+    if (!isEditableTarget(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  document.addEventListener('dragstart', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+
+  document.addEventListener('selectstart', (e) => {
+    if (!isEditableTarget(e.target)) {
+      e.preventDefault();
+    }
+  }, true);
+
+  function syncCtrlKeyClass(isHeld) {
+    document.body.classList.toggle('ctrl-key-held', Boolean(isHeld));
+  }
+
+  window.addEventListener('keyup', (e) => {
+    if (!e.ctrlKey && !e.metaKey) syncCtrlKeyClass(false);
+  }, true);
+
+  window.addEventListener('blur', () => syncCtrlKeyClass(false), true);
+
+  window.addEventListener('mousemove', (e) => {
+    syncCtrlKeyClass(e.ctrlKey || e.metaKey);
+  }, { passive: true, capture: true });
+
+  document.addEventListener('keydown', (e) => {
+    const key = (e.key || '').toLowerCase();
+    const ctrlOrCmd = e.ctrlKey || e.metaKey;
+
+    if (ctrlOrCmd) syncCtrlKeyClass(true);
+
+    // Block F12 (DevTools)
+    if (e.key === 'F12' || e.keyCode === 123) {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
+    }
+
+    // Block DevTools shortcuts: Ctrl+Shift+I/J/C/K, Cmd+Option+I/J/C/U
+    if ((e.ctrlKey && e.shiftKey && ['i', 'j', 'c', 'k'].includes(key)) ||
+        (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(key))) {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
+    }
+
+    // Block View Source (Ctrl/Cmd+U), Save (Ctrl/Cmd+S), Print (Ctrl/Cmd+P)
+    if (ctrlOrCmd && ['u', 's', 'p'].includes(key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
+    }
+
+    // Block Copy / Cut / Select-All outside input controls
+    if (ctrlOrCmd && ['c', 'x', 'a'].includes(key) && !isEditableTarget(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
+    }
+
+    // Toggle Left File Tree Sidebar (Ctrl+\ or Cmd+\)
+    if (ctrlOrCmd && e.key === '\\') {
+      e.preventDefault();
+      setSidebarCollapsed(!repoState.sidebarCollapsed);
+      return false;
+    }
+
+    // Universal Viewer Zoom Shortcuts (+ / - / 0 or Ctrl + +/-/0)
+    if (!isEditableTarget(e.target)) {
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        e.stopPropagation();
+        adjustViewerZoom(0.2);
+        return false;
+      }
+      if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        e.stopPropagation();
+        adjustViewerZoom(-0.2);
+        return false;
+      }
+      if (e.key === '0') {
+        e.preventDefault();
+        e.stopPropagation();
+        setViewerZoomExact(1.0);
+        return false;
+      }
+    }
+  }, true);
+
+  /* ============================================================================
+   * 1. Pure-JS ZIP Reader (Zero External Dependency for HWPX / DOCX / PPTX / XLSX)
+   * ============================================================================ */
+  async function readZipEntries(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer);
+    const view = new DataView(arrayBuffer);
+    const decoder = new TextDecoder('utf-8');
+    const files = {};
+
+    let eocdOffset = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocdOffset = i;
+        break;
+      }
+    }
+    if (eocdOffset === -1) throw new Error('유효한 ZIP/Office 컨테이너가 아닙니다.');
+
+    const totalEntries = view.getUint16(eocdOffset + 10, true);
+    let cdOffset = view.getUint32(eocdOffset + 16, true);
+
+    for (let i = 0; i < totalEntries; i++) {
+      if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+      const method = view.getUint16(cdOffset + 10, true);
+      const compSize = view.getUint32(cdOffset + 20, true);
+      const nameLen = view.getUint16(cdOffset + 28, true);
+      const extraLen = view.getUint16(cdOffset + 30, true);
+      const commentLen = view.getUint16(cdOffset + 32, true);
+      const localOffset = view.getUint32(cdOffset + 42, true);
+
+      const fileName = decoder.decode(bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen));
+      cdOffset += 46 + nameLen + extraLen + commentLen;
+
+      if (fileName.endsWith('/')) continue;
+
+      const localNameLen = view.getUint16(localOffset + 26, true);
+      const localExtraLen = view.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+      const compressedSlice = bytes.slice(dataStart, dataStart + compSize);
+
+      if (method === 0) {
+        files[fileName] = compressedSlice;
+      } else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(compressedSlice);
+        writer.close();
+        const buf = await new Response(ds.readable).arrayBuffer();
+        files[fileName] = new Uint8Array(buf);
+      }
+    }
+    return files;
+  }
+
+  /* ============================================================================
+   * 2. Encapsulated Repository State & Universal Zoom Engine
+   * ============================================================================ */
+  const DEFAULT_REPO_URL = 'https://ybcho.github.io/sigmax/';
+
+  const _nodeSecretMap = new WeakMap();
+
+  const repoState = {
+    sourceType: 'github',
+    repoTitle: 'ybcho/sigmax',
+    owner: 'ybcho',
+    repo: 'sigmax',
+    branch: 'main',
+    rootNode: null,
+    selectedNode: null,
+    expandedNodes: new WeakSet(),
+    activeObjectUrls: [],
+    sidebarWidth: 280,
+    sidebarCollapsed: false,
+    viewerZoom: 1.0,
+    imageRotate: 0,
+    imageChecker: false,
+    mdMode: 'rendered',
+    pptxSlideIdx: 0,
+    xlsxSheetIdx: 0,
+    applyActiveZoom: null,
+    viewerCleanup: null
+  };
+
+  let zoomToastTimer = null;
+  function showViewerZoomToast(pct) {
+    const toastEl = document.getElementById('viewerZoomToast');
+    if (!toastEl) return;
+    toastEl.textContent = `🔍 ${pct}%`;
+    toastEl.classList.add('visible');
+    clearTimeout(zoomToastTimer);
+    zoomToastTimer = setTimeout(() => {
+      toastEl.classList.remove('visible');
+    }, 1050);
+  }
+
+  function updateGlobalZoomButtonText() {
+    const btn = document.getElementById('globalZoomResetBtn');
+    if (btn) {
+      btn.textContent = `${Math.round(repoState.viewerZoom * 100)}%`;
+    }
+  }
+
+  function setViewerZoomExact(nextZoom, clientX, clientY, showToast = true) {
+    const clamped = Math.min(4.0, Math.max(0.25, Math.round(nextZoom * 100) / 100));
+    repoState.viewerZoom = clamped;
+    updateGlobalZoomButtonText();
+
+    if (typeof repoState.applyActiveZoom === 'function') {
+      repoState.applyActiveZoom(clamped, clientX, clientY);
+    }
+    if (showToast) {
+      showViewerZoomToast(Math.round(clamped * 100));
+    }
+  }
+
+  function adjustViewerZoom(delta, clientX, clientY, showToast = true) {
+    setViewerZoomExact(repoState.viewerZoom + delta, clientX, clientY, showToast);
+  }
+
+  // Global Zoom Buttons
+  document.getElementById('globalZoomOutBtn').addEventListener('click', () => adjustViewerZoom(-0.2));
+  document.getElementById('globalZoomResetBtn').addEventListener('click', () => setViewerZoomExact(1.0));
+  document.getElementById('globalZoomInBtn').addEventListener('click', () => adjustViewerZoom(0.2));
+
+  // Global Ctrl + Mouse Wheel over Viewer Stage & Ctrl Wheel Shield
+  function handleViewerCtrlWheel(e) {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const step = Math.abs(e.deltaY) < 40 ? 0.05 : 0.1;
+    const delta = e.deltaY < 0 ? step : -step;
+    adjustViewerZoom(delta, e.clientX, e.clientY, true);
+  }
+
+  document.getElementById('viewerStage').addEventListener('wheel', handleViewerCtrlWheel, { passive: false, capture: true });
+  document.getElementById('ctrlWheelShield').addEventListener('wheel', handleViewerCtrlWheel, { passive: false, capture: true });
+
+  // Bridge for events occurring inside embedded HTML iframe
+  window.__onChildFrameWheel = function (deltaY, clientX, clientY) {
+    const step = Math.abs(deltaY) < 40 ? 0.05 : 0.1;
+    const delta = deltaY < 0 ? step : -step;
+    adjustViewerZoom(delta, clientX, clientY, true);
+  };
+
+  window.__onChildFrameZoomKey = function (action) {
+    if (action === 'in') adjustViewerZoom(0.2);
+    else if (action === 'out') adjustViewerZoom(-0.2);
+    else if (action === 'reset') setViewerZoomExact(1.0);
+  };
+
+  function trackObjectUrl(url) {
+    if (url && url.startsWith('blob:')) {
+      repoState.activeObjectUrls.push(url);
+    }
+    return url;
+  }
+
+  function cleanupObjectUrls() {
+    while (repoState.activeObjectUrls.length > 0) {
+      const url = repoState.activeObjectUrls.pop();
+      try { URL.revokeObjectURL(url); } catch (_) {}
+    }
+  }
+
+  function getSecret(node) {
+    return _nodeSecretMap.get(node) || {};
+  }
+
+  function createNode(name, path, type, extra = {}) {
+    const node = {
+      name,
+      type,
+      size: extra.size || 0,
+      children: type === 'folder' ? [] : null
+    };
+    _nodeSecretMap.set(node, {
+      path,
+      sha: extra.sha || '',
+      content: extra.content || null,
+      downloadUrl: extra.downloadUrl || null,
+      lfsMediaUrl: extra.lfsMediaUrl || null,
+      pagesUrl: extra.pagesUrl || null,
+      fileObj: extra.fileObj || null
+    });
+    return node;
+  }
+
+  function insertPathIntoTree(root, fullPath, type, extra = {}) {
+    const parts = fullPath.split('/').filter(Boolean);
+    let curr = root;
+    let currPath = '';
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      currPath = currPath ? `${currPath}/${part}` : part;
+      const isLast = i === parts.length - 1;
+      const nodeType = isLast ? type : 'folder';
+      let child = curr.children.find(c => c.name === part);
+      if (!child) {
+        child = createNode(part, currPath, nodeType, isLast ? extra : {
+          pagesUrl: extra.pagesBase ? `${extra.pagesBase}${currPath.split('/').map(encodeURIComponent).join('/')}/` : null
+        });
+        curr.children.push(child);
+      }
+      curr = child;
+    }
+  }
+
+  function sortTree(node) {
+    if (!node.children) return;
+    node.children.sort((a, b) => {
+      if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+      return a.name.localeCompare(b.name, 'ko');
+    });
+    node.children.forEach(sortTree);
+  }
+
+  /* ============================================================================
+   * 3. URL Parser (Supports GitHub Pages & github.com URLs)
+   * ============================================================================ */
+  function parseRepositoryUrl(rawUrl) {
+    const cleaned = rawUrl.trim().replace(/\.git$/, '');
+
+    const pagesProjectMatch = cleaned.match(/^https?:\/\/([a-zA-Z0-9-]+)\.github\.io\/([^\/?#]+)(?:\/([^?#]*))?/i);
+    if (pagesProjectMatch) {
+      const owner = pagesProjectMatch[1];
+      const repo = pagesProjectMatch[2];
+      const subPath = (pagesProjectMatch[3] || '').replace(/\/+$/, '');
+      return {
+        owner,
+        repo,
+        branch: '',
+        subPath,
+        pagesBaseUrl: `https://${owner}.github.io/${repo}/`
+      };
+    }
+
+    const pagesRootMatch = cleaned.match(/^https?:\/\/([a-zA-Z0-9-]+)\.github\.io\/?(?:\/([^?#]*))?$/i);
+    if (pagesRootMatch) {
+      const owner = pagesRootMatch[1];
+      const repo = `${owner}.github.io`;
+      const subPath = (pagesRootMatch[2] || '').replace(/\/+$/, '');
+      return {
+        owner,
+        repo,
+        branch: '',
+        subPath,
+        pagesBaseUrl: `https://${owner}.github.io/`
+      };
+    }
+
+    const githubMatch = cleaned.match(/github\.com\/([^\/]+)\/([^\/?#]+)(?:\/(?:tree|blob)\/([^\/]+)(?:\/([^?#]*))?)?/i);
+    if (githubMatch) {
+      const owner = githubMatch[1];
+      const repo = githubMatch[2];
+      return {
+        owner,
+        repo,
+        branch: githubMatch[3] || '',
+        subPath: (githubMatch[4] || '').replace(/\/+$/, ''),
+        pagesBaseUrl: `https://${owner}.github.io/${repo}/`
+      };
+    }
+
+    const shortMatch = cleaned.match(/^([a-zA-Z0-9_.-]+)\/([a-zA-Z0-9_.-]+)$/);
+    if (shortMatch) {
+      const owner = shortMatch[1];
+      const repo = shortMatch[2];
+      return {
+        owner,
+        repo,
+        branch: '',
+        subPath: '',
+        pagesBaseUrl: `https://${owner}.github.io/${repo}/`
+      };
+    }
+
+    return null;
+  }
+
+  /* ============================================================================
+   * 4. GitHub Repository Loader
+   * ============================================================================ */
+  async function loadGithubRepository(url, requestedBranch = '') {
+    const parsed = parseRepositoryUrl(url);
+    if (!parsed) {
+      showBanner('올바른 Repository URL을 입력하세요. 예: https://ybcho.github.io/sigmax/ 또는 https://github.com/ybcho/sigmax', true);
+      return;
+    }
+
+    const token = document.getElementById('tokenInput').value.trim();
+    const headers = { 'Accept': 'application/vnd.github.v3+json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    showBanner('저장소 디렉토리 구조를 불러오는 중...', false);
+
+    try {
+      const repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers });
+      if (!repoRes.ok) {
+        if (repoRes.status === 403) {
+          throw new Error('GitHub API 요청 한도 초과(403)입니다. 우측 상단 GitHub Token을 입력하거나 잠시 후 다시 시도하세요.');
+        }
+        throw new Error(`저장소 조회 실패 (HTTP ${repoRes.status}): URL 또는 접근 권한을 확인하세요.`);
+      }
+      const repoInfo = await repoRes.json();
+      const targetBranch = requestedBranch || parsed.branch || repoInfo.default_branch || 'main';
+
+      const branchesRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/branches?per_page=50`, { headers });
+      if (branchesRes.ok) {
+        const branches = await branchesRes.json();
+        const branchSelect = document.getElementById('branchSelect');
+        branchSelect.innerHTML = branches
+          .map(b => `<option value="${escapeHtml(b.name)}" ${b.name === targetBranch ? 'selected' : ''}>${escapeHtml(b.name)}</option>`)
+          .join('');
+      }
+
+      const treeRes = await fetch(
+        `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${encodeURIComponent(targetBranch)}?recursive=1`,
+        { headers }
+      );
+      if (!treeRes.ok) {
+        throw new Error(`파일 트리 조회 실패 (HTTP ${treeRes.status})`);
+      }
+      const treeData = await treeRes.json();
+
+      const pagesBase = parsed.pagesBaseUrl;
+      const rawBase = `https://raw.githubusercontent.com/${parsed.owner}/${parsed.repo}/${encodeURIComponent(targetBranch)}`;
+      const mediaBase = `https://media.githubusercontent.com/media/${parsed.owner}/${parsed.repo}/${encodeURIComponent(targetBranch)}`;
+
+      const root = createNode(parsed.repo, '', 'folder', {
+        pagesUrl: pagesBase
+      });
+
+      for (const item of treeData.tree) {
+        const encodedPath = item.path.split('/').map(encodeURIComponent).join('/');
+        if (item.type === 'tree') {
+          insertPathIntoTree(root, item.path, 'folder', {
+            sha: item.sha,
+            pagesBase,
+            pagesUrl: `${pagesBase}${encodedPath}/`
+          });
+        } else if (item.type === 'blob') {
+          insertPathIntoTree(root, item.path, 'file', {
+            size: item.size || 0,
+            sha: item.sha,
+            pagesBase,
+            downloadUrl: `${rawBase}/${encodedPath}`,
+            lfsMediaUrl: `${mediaBase}/${encodedPath}`,
+            pagesUrl: `${pagesBase}${encodedPath}`
+          });
+        }
+      }
+      sortTree(root);
+
+      repoState.sourceType = 'github';
+      repoState.repoTitle = `${parsed.owner}/${parsed.repo}`;
+      repoState.owner = parsed.owner;
+      repoState.repo = parsed.repo;
+      repoState.branch = targetBranch;
+      repoState.rootNode = root;
+      repoState.expandedNodes = new WeakSet([root]);
+
+      if (treeData.truncated) {
+        showBanner('대형 저장소로 인해 일부 하위 항목이 생략되었습니다. (GitHub API 제한)', false);
+      } else {
+        hideBanner();
+      }
+
+      renderTree();
+
+      if (parsed.subPath) {
+        const targetNode = findNodeByPath(root, parsed.subPath);
+        if (targetNode) {
+          expandParentsOfNode(root, targetNode);
+          renderTree();
+          selectNode(targetNode);
+          return;
+        }
+      }
+      selectNode(root);
+    } catch (err) {
+      showBanner(err.message, true);
+    }
+  }
+
+  function resetToDefaultSigmax() {
+    document.getElementById('repoUrlInput').value = DEFAULT_REPO_URL;
+    loadGithubRepository(DEFAULT_REPO_URL);
+  }
+
+  /* ============================================================================
+   * 5. Local Folder Loader (<input webkitdirectory>)
+   * ============================================================================ */
+  document.getElementById('localFolderInput').addEventListener('change', (e) => {
+    const fileList = Array.from(e.target.files || []);
+    if (!fileList.length) return;
+
+    const firstRel = fileList[0].webkitRelativePath || fileList[0].name;
+    const rootName = firstRel.split('/')[0] || 'LocalFolder';
+    const root = createNode(rootName, '', 'folder');
+
+    for (const file of fileList) {
+      const rel = file.webkitRelativePath || file.name;
+      const subPath = rel.includes('/') ? rel.split('/').slice(1).join('/') : rel;
+      if (!subPath) continue;
+      insertPathIntoTree(root, subPath, 'file', {
+        size: file.size,
+        fileObj: file
+      });
+    }
+    sortTree(root);
+
+    repoState.sourceType = 'local';
+    repoState.repoTitle = rootName;
+    repoState.rootNode = root;
+    repoState.expandedNodes = new WeakSet([root]);
+    document.getElementById('repoUrlInput').value = `local://${rootName}`;
+    hideBanner();
+
+    renderTree();
+    selectNode(root);
+  });
+
+  /* ============================================================================
+   * 6. Tree Navigation Rendering & Expand/Collapse Logic
+   * ============================================================================ */
+  function getFileCategory(filename) {
+    const ext = (filename.split('.').pop() || '').toLowerCase();
+    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico'].includes(ext)) return 'image';
+    if (['mp4', 'webm', 'mov', 'm4v', 'ogv', 'avi', 'mkv'].includes(ext)) return 'video';
+    if (['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus'].includes(ext)) return 'audio';
+    if (['html', 'htm'].includes(ext)) return 'html';
+    if (ext === 'pdf') return 'pdf';
+    if (ext === 'hwpx') return 'hwpx';
+    if (ext === 'pptx') return 'pptx';
+    if (['xlsx', 'xls', 'csv'].includes(ext)) return 'xlsx';
+    if (ext === 'docx') return 'docx';
+    if (ext === 'md') return 'markdown';
+    if (['zip', '7z', 'rar', 'tar', 'gz', 'exe', 'dll', 'so', 'bin', 'iso', 'psd', 'ai', 'hwp'].includes(ext)) return 'binary';
+    return 'code';
+  }
+
+  function getExtBadgeInfo(node) {
+    if (node.type === 'folder') return { label: 'FOLDER', cls: 'ext-code', icon: '📁' };
+    const ext = (node.name.split('.').pop() || 'FILE').toUpperCase();
+    const cat = getFileCategory(node.name);
+    const map = {
+      image:    { cls: 'ext-img',   icon: '🖼️' },
+      video:    { cls: 'ext-video', icon: '🎬' },
+      audio:    { cls: 'ext-audio', icon: '🎵' },
+      html:     { cls: 'ext-html',  icon: '🌐' },
+      pdf:      { cls: 'ext-pdf',   icon: '📕' },
+      hwpx:     { cls: 'ext-hwpx',  icon: '📘' },
+      pptx:     { cls: 'ext-pptx',  icon: '📙' },
+      xlsx:     { cls: 'ext-xlsx',  icon: '📗' },
+      docx:     { cls: 'ext-docx',  icon: '📄' },
+      markdown: { cls: 'ext-code',  icon: '📝' },
+      binary:   { cls: 'ext-code',  icon: '📦' },
+      code:     { cls: 'ext-code',  icon: '📃' }
+    };
+    return { label: ext.slice(0, 6), cls: map[cat].cls, icon: map[cat].icon };
+  }
+
+  function findNodeByPath(node, targetPath) {
+    if (!node) return null;
+    if (getSecret(node).path === targetPath) return node;
+    if (!node.children) return null;
+    for (const child of node.children) {
+      const found = findNodeByPath(child, targetPath);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function expandParentsOfNode(curr, targetNode) {
+    if (!curr || !curr.children) return false;
+    for (const child of curr.children) {
+      if (child === targetNode || expandParentsOfNode(child, targetNode)) {
+        repoState.expandedNodes.add(curr);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function expandAllDirs(expand) {
+    if (!repoState.rootNode) return;
+    if (!expand) {
+      repoState.expandedNodes = new WeakSet([repoState.rootNode]);
+    } else {
+      const nextSet = new WeakSet();
+      const walk = (n) => {
+        if (n.type === 'folder') {
+          nextSet.add(n);
+          n.children.forEach(walk);
+        }
+      };
+      walk(repoState.rootNode);
+      repoState.expandedNodes = nextSet;
+    }
+    renderTree();
+  }
+
+  function matchesFilter(node, query) {
+    if (!query) return true;
+    if (node.name.toLowerCase().includes(query)) return true;
+    if (node.children) {
+      return node.children.some(c => matchesFilter(c, query));
+    }
+    return false;
+  }
+
+  function renderTree() {
+    const container = document.getElementById('treeContainer');
+    const filterQuery = document.getElementById('treeFilterInput').value.trim().toLowerCase();
+    container.innerHTML = '';
+    if (!repoState.rootNode) return;
+
+    function buildNodeEl(node, depth) {
+      if (!matchesFilter(node, filterQuery)) return null;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'tree-node';
+
+      const row = document.createElement('div');
+      row.className = 'tree-row' + (repoState.selectedNode === node ? ' selected' : '');
+      row.style.paddingLeft = `${8 + depth * 14}px`;
+
+      const isExpanded = repoState.expandedNodes.has(node) || Boolean(filterQuery);
+      const hasChildren = node.type === 'folder' && node.children && node.children.length > 0;
+
+      const caret = document.createElement('span');
+      caret.className = 'tree-caret' + (hasChildren ? '' : ' empty');
+      caret.textContent = isExpanded ? '▾' : '▸';
+      caret.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (repoState.expandedNodes.has(node)) {
+          repoState.expandedNodes.delete(node);
+        } else {
+          repoState.expandedNodes.add(node);
+        }
+        renderTree();
+      });
+
+      const badgeInfo = getExtBadgeInfo(node);
+      const iconSpan = document.createElement('span');
+      iconSpan.className = 'node-icon';
+      iconSpan.textContent = node.type === 'folder' ? (isExpanded ? '📂' : '📁') : badgeInfo.icon;
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'node-name';
+      nameSpan.textContent = node.name;
+      nameSpan.title = node.name;
+
+      row.appendChild(caret);
+      row.appendChild(iconSpan);
+      row.appendChild(nameSpan);
+
+      if (node.type === 'file') {
+        const extSpan = document.createElement('span');
+        extSpan.className = `ext-pill ${badgeInfo.cls}`;
+        extSpan.textContent = badgeInfo.label;
+        row.appendChild(extSpan);
+      }
+
+      row.addEventListener('click', () => {
+        if (node.type === 'folder' && !repoState.expandedNodes.has(node)) {
+          repoState.expandedNodes.add(node);
+        }
+        selectNode(node);
+        renderTree();
+      });
+
+      row.addEventListener('dblclick', () => {
+        if (node.type === 'folder') {
+          if (repoState.expandedNodes.has(node)) {
+            repoState.expandedNodes.delete(node);
+          } else {
+            repoState.expandedNodes.add(node);
+          }
+          renderTree();
+        }
+      });
+
+      wrapper.appendChild(row);
+
+      if (hasChildren) {
+        const childrenWrap = document.createElement('div');
+        childrenWrap.className = 'tree-children' + (isExpanded ? ' expanded' : '');
+        for (const child of node.children) {
+          const childEl = buildNodeEl(child, depth + 1);
+          if (childEl) childrenWrap.appendChild(childEl);
+        }
+        wrapper.appendChild(childrenWrap);
+      }
+
+      return wrapper;
+    }
+
+    const rootEl = buildNodeEl(repoState.rootNode, 0);
+    if (rootEl) container.appendChild(rootEl);
+  }
+
+  /* ============================================================================
+   * 7. File Content Fetching & Universal Multi-Format Viewers
+   * ============================================================================ */
+  function formatBytes(bytes) {
+    if (!bytes || bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+  }
+
+  function formatDuration(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return '--:--';
+    const total = Math.floor(seconds);
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    if (hrs > 0) {
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  async function fetchFileBytes(node) {
+    const secret = getSecret(node);
+    if (secret.content instanceof Uint8Array) return secret.content;
+    if (typeof secret.content === 'string') return new TextEncoder().encode(secret.content);
+    if (secret.fileObj) {
+      const buf = await secret.fileObj.arrayBuffer();
+      secret.content = new Uint8Array(buf);
+      return secret.content;
+    }
+    if (secret.downloadUrl) {
+      const token = document.getElementById('tokenInput').value.trim();
+      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+      const res = await fetch(secret.downloadUrl, { headers });
+      if (!res.ok) throw new Error(`파일 불러오기 실패 (HTTP ${res.status})`);
+      const buf = await res.arrayBuffer();
+      secret.content = new Uint8Array(buf);
+      return secret.content;
+    }
+    throw new Error('파일 데이터를 불러올 수 없습니다.');
+  }
+
+  async function fetchFileText(node) {
+    const secret = getSecret(node);
+    if (typeof secret.content === 'string') return secret.content;
+    const bytes = await fetchFileBytes(node);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  /* Helper: Attach CSS zoom to standard block/table elements */
+  function bindElementZoom(getEl) {
+    repoState.applyActiveZoom = (z) => {
+      const el = getEl();
+      if (el) {
+        el.style.zoom = String(z);
+      }
+    };
+  }
+
+  /* Helper: Scalable Iframe Viewport (Used by both HTML & PDF viewers) */
+  function mountScalableIframe(stageEl, { isHtml = false } = {}) {
+    stageEl.innerHTML = `
+      <div class="scalable-frame-viewport ${isHtml ? 'html-bg' : ''}" id="frameViewport">
+        <div class="scalable-frame-spacer" id="frameSpacer">
+          <iframe class="scalable-iframe" id="activeFrame" ${isHtml ? 'sandbox="allow-scripts allow-same-origin"' : ''}></iframe>
+        </div>
+      </div>
+    `;
+
+    const viewport = document.getElementById('frameViewport');
+    const spacer = document.getElementById('frameSpacer');
+    const iframe = document.getElementById('activeFrame');
+
+    const applyFrameZoom = (z, clientX, clientY) => {
+      if (!document.body.contains(viewport) || !document.body.contains(iframe)) return;
+
+      const prevScrollW = viewport.scrollWidth;
+      const prevScrollH = viewport.scrollHeight;
+      const rect = viewport.getBoundingClientRect();
+      const relX = clientX !== undefined ? (clientX - rect.left + viewport.scrollLeft) / Math.max(1, prevScrollW) : 0.5;
+      const relY = clientY !== undefined ? (clientY - rect.top + viewport.scrollTop) / Math.max(1, prevScrollH) : 0.5;
+
+      const W = Math.max(200, viewport.clientWidth);
+      const H = Math.max(150, viewport.clientHeight);
+
+      if (Math.abs(z - 1) < 0.005) {
+        spacer.style.width = '100%';
+        spacer.style.height = '100%';
+        iframe.style.width = '100%';
+        iframe.style.height = '100%';
+        iframe.style.transform = 'none';
+      } else if (z > 1) {
+        spacer.style.width = `${Math.round(W * z)}px`;
+        spacer.style.height = `${Math.round(H * z)}px`;
+        iframe.style.width = `${W}px`;
+        iframe.style.height = `${H}px`;
+        iframe.style.transform = `scale(${z})`;
+      } else {
+        spacer.style.width = `${W}px`;
+        spacer.style.height = `${H}px`;
+        iframe.style.width = `${Math.round(W / z)}px`;
+        iframe.style.height = `${Math.round(H / z)}px`;
+        iframe.style.transform = `scale(${z})`;
+      }
+
+      if (clientX !== undefined) {
+        requestAnimationFrame(() => {
+          if (!document.body.contains(viewport)) return;
+          const newW = viewport.scrollWidth;
+          const newH = viewport.scrollHeight;
+          if (newW > viewport.clientWidth) {
+            viewport.scrollLeft = Math.max(0, relX * newW - (clientX - rect.left));
+          }
+          if (newH > viewport.clientHeight) {
+            viewport.scrollTop = Math.max(0, relY * newH - (clientY - rect.top));
+          }
+        });
+      }
+    };
+
+    repoState.applyActiveZoom = applyFrameZoom;
+
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => applyFrameZoom(repoState.viewerZoom));
+      ro.observe(viewport);
+    }
+
+    const prevCleanup = repoState.viewerCleanup;
+    repoState.viewerCleanup = () => {
+      if (typeof prevCleanup === 'function') prevCleanup();
+      if (ro) ro.disconnect();
+    };
+
+    return iframe;
+  }
+
+  async function selectNode(node) {
+    cleanupObjectUrls();
+    if (typeof repoState.viewerCleanup === 'function') {
+      try { repoState.viewerCleanup(); } catch (_) {}
+      repoState.viewerCleanup = null;
+    }
+    repoState.applyActiveZoom = null;
+
+    repoState.selectedNode = node;
+    repoState.viewerZoom = 1.0;
+    repoState.imageRotate = 0;
+    repoState.pptxSlideIdx = 0;
+    repoState.xlsxSheetIdx = 0;
+    updateGlobalZoomButtonText();
+
+    const badgeInfo = getExtBadgeInfo(node);
+    const detailIconEl = document.getElementById('detailIcon');
+    const detailNameEl = document.getElementById('detailName');
+    const detailBadgeEl = document.getElementById('detailBadge');
+    const detailSizeEl = document.getElementById('detailSize');
+    const formatControlsEl = document.getElementById('formatControls');
+    const stageEl = document.getElementById('viewerStage');
+
+    detailIconEl.textContent = badgeInfo.icon;
+    detailNameEl.textContent = node.name;
+    detailNameEl.title = node.name;
+    formatControlsEl.innerHTML = '';
+
+    if (node.type === 'folder') {
+      const subFolders = node.children.filter(c => c.type === 'folder').length;
+      const subFiles = node.children.filter(c => c.type === 'file').length;
+      const totalBytes = node.children.reduce((acc, c) => acc + (c.size || 0), 0);
+
+      detailBadgeEl.textContent = '양식분류: FOLDER';
+      detailBadgeEl.className = 'ext-pill ext-code';
+      detailSizeEl.textContent = `파일크기: ${formatBytes(totalBytes)} (폴더 ${subFolders} · 파일 ${subFiles})`;
+
+      renderFolderView(node, stageEl);
+      return;
+    }
+
+    const category = getFileCategory(node.name);
+    detailBadgeEl.textContent = `양식분류: ${category.toUpperCase()}`;
+    detailBadgeEl.className = `ext-pill ${badgeInfo.cls}`;
+    detailSizeEl.textContent = `파일크기: ${formatBytes(node.size)}`;
+
+    stageEl.innerHTML = '<div style="padding:24px; color:#64748b; font-size:13px; font-weight:600;">문서 내용을 불러와 분석하는 중입니다...</div>';
+
+    try {
+      if (category === 'image') {
+        await renderImageViewer(node, formatControlsEl, stageEl);
+      } else if (category === 'video') {
+        await renderVideoViewer(node, formatControlsEl, stageEl);
+      } else if (category === 'audio') {
+        await renderAudioViewer(node, formatControlsEl, stageEl);
+      } else if (category === 'html') {
+        await renderHtmlViewer(node, stageEl);
+      } else if (category === 'pdf') {
+        await renderPdfViewer(node, stageEl);
+      } else if (category === 'hwpx') {
+        await renderHwpxViewer(node, stageEl);
+      } else if (category === 'pptx') {
+        await renderPptxViewer(node, formatControlsEl, stageEl);
+      } else if (category === 'xlsx') {
+        await renderXlsxViewer(node, stageEl);
+      } else if (category === 'docx') {
+        await renderDocxViewer(node, stageEl);
+      } else if (category === 'binary') {
+        renderBinaryInfoViewer(node, stageEl);
+      } else {
+        await renderCodeOrMarkdownViewer(node, category, formatControlsEl, stageEl);
+      }
+    } catch (err) {
+      stageEl.innerHTML = `<div style="padding:24px; color:#b91c1c; font-weight:700;">⚠️ 파일 렌더링 오류: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  /* Folder Directory Table View */
+  function renderFolderView(folderNode, stageEl) {
+    const subFolders = folderNode.children.filter(c => c.type === 'folder').length;
+    const subFiles = folderNode.children.filter(c => c.type === 'file').length;
+
+    let rowsHtml = folderNode.children.map((child, idx) => {
+      const info = getExtBadgeInfo(child);
+      return `<tr data-idx="${idx}">
+        <td><span style="margin-right:7px;">${info.icon}</span><strong>${escapeHtml(child.name)}</strong></td>
+        <td><span class="ext-pill ${info.cls}">${info.label}</span></td>
+        <td>${child.type === 'folder' ? `${child.children.length} 항목` : formatBytes(child.size)}</td>
+      </tr>`;
+    }).join('');
+
+    if (!rowsHtml) {
+      rowsHtml = `<tr><td colspan="3" style="text-align:center; padding:20px; color:#64748b;">비어 있는 폴더입니다.</td></tr>`;
+    }
+
+    stageEl.innerHTML = `
+      <div class="folder-view" id="folderViewRoot">
+        <div class="folder-summary-cards">
+          <div class="summary-card"><div class="summary-label">현재 폴더</div><div class="summary-val" style="font-size:14px;">${escapeHtml(folderNode.name)}</div></div>
+          <div class="summary-card"><div class="summary-label">하위 폴더</div><div class="summary-val">${subFolders}</div></div>
+          <div class="summary-card"><div class="summary-label">하위 파일</div><div class="summary-val">${subFiles}</div></div>
+        </div>
+        <table class="file-table">
+          <thead>
+            <tr><th>이름</th><th>양식</th><th>크기 / 항목 수</th></tr>
+          </thead>
+          <tbody id="folderTableBody">${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+
+    bindElementZoom(() => document.getElementById('folderViewRoot'));
+
+    stageEl.querySelectorAll('#folderTableBody tr[data-idx]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const target = folderNode.children[Number(tr.dataset.idx)];
+        if (target) {
+          if (target.type === 'folder') repoState.expandedNodes.add(target);
+          selectNode(target);
+          renderTree();
+        }
+      });
+    });
+  }
+
+  /* 1. Image Viewer (Integrated with Universal Zoom & Ctrl+Wheel) */
+  async function renderImageViewer(node, formatControlsEl, stageEl) {
+    const bytes = await fetchFileBytes(node);
+    const ext = node.name.split('.').pop().toLowerCase();
+    const mime = ext === 'svg' ? 'image/svg+xml' : `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+    const url = trackObjectUrl(URL.createObjectURL(new Blob([bytes], { type: mime })));
+
+    formatControlsEl.innerHTML = `
+      <button type="button" class="btn btn-light" id="imgRotateBtn" title="90° 회전">↻ 회전</button>
+      <button type="button" class="btn btn-light ${repoState.imageChecker ? 'active' : ''}" id="imgCheckerBtn" title="투명 격자 배경">격자 배경</button>
+    `;
+
+    stageEl.innerHTML = `<div class="image-viewer-wrap ${repoState.imageChecker ? 'checkerboard' : ''}" id="imgWrap"><img id="previewImg" src="${url}" alt="${escapeHtml(node.name)}" draggable="false" /></div>`;
+    const img = document.getElementById('previewImg');
+    const wrap = document.getElementById('imgWrap');
+
+    const applyImageTransform = (z, clientX, clientY) => {
+      if (!document.body.contains(img) || !document.body.contains(wrap)) return;
+
+      const prevW = wrap.scrollWidth;
+      const prevH = wrap.scrollHeight;
+      const rect = wrap.getBoundingClientRect();
+      const relX = clientX !== undefined ? (clientX - rect.left + wrap.scrollLeft) / Math.max(1, prevW) : 0.5;
+      const relY = clientY !== undefined ? (clientY - rect.top + wrap.scrollTop) / Math.max(1, prevH) : 0.5;
+
+      const nw = img.naturalWidth || 0;
+      const nh = img.naturalHeight || 0;
+      if (nw > 0 && nh > 0) {
+        const availW = Math.max(120, wrap.clientWidth - 32);
+        const availH = Math.max(120, wrap.clientHeight - 32);
+        const fitScale = Math.min(availW / nw, availH / nh, 1);
+        const targetW = Math.max(32, Math.round(nw * fitScale * z));
+        const targetH = Math.max(32, Math.round(nh * fitScale * z));
+
+        img.style.maxWidth = 'none';
+        img.style.maxHeight = 'none';
+        img.style.width = `${targetW}px`;
+        img.style.height = `${targetH}px`;
+      }
+      img.style.transform = `rotate(${repoState.imageRotate}deg)`;
+
+      if (clientX !== undefined) {
+        requestAnimationFrame(() => {
+          if (!document.body.contains(wrap)) return;
+          const newW = wrap.scrollWidth;
+          const newH = wrap.scrollHeight;
+          if (newW > wrap.clientWidth) {
+            wrap.scrollLeft = Math.max(0, relX * newW - (clientX - rect.left));
+          }
+          if (newH > wrap.clientHeight) {
+            wrap.scrollTop = Math.max(0, relY * newH - (clientY - rect.top));
+          }
+        });
+      }
+    };
+
+    repoState.applyActiveZoom = applyImageTransform;
+
+    img.onload = () => applyImageTransform(repoState.viewerZoom);
+
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => applyImageTransform(repoState.viewerZoom));
+      ro.observe(wrap);
+    }
+    repoState.viewerCleanup = () => { if (ro) ro.disconnect(); };
+
+    document.getElementById('imgRotateBtn').onclick = () => {
+      repoState.imageRotate = (repoState.imageRotate + 90) % 360;
+      applyImageTransform(repoState.viewerZoom);
+    };
+    document.getElementById('imgCheckerBtn').onclick = (e) => {
+      repoState.imageChecker = !repoState.imageChecker;
+      wrap.classList.toggle('checkerboard', repoState.imageChecker);
+      e.target.classList.toggle('active', repoState.imageChecker);
+    };
+  }
+
+  /* 1-B. Video Viewer (MP4 / WebM / MOV / OGV Streaming + Universal Zoom & Ctrl+Wheel) */
+  function getVideoMimeType(filename) {
+    const ext = (filename.split('.').pop() || '').toLowerCase();
+    const mimeMap = {
+      mp4: 'video/mp4',
+      m4v: 'video/mp4',
+      webm: 'video/webm',
+      ogv: 'video/ogg',
+      mov: 'video/quicktime',
+      avi: 'video/x-msvideo',
+      mkv: 'video/x-matroska'
+    };
+    return mimeMap[ext] || 'video/mp4';
+  }
+
+  async function renderVideoViewer(node, formatControlsEl, stageEl) {
+    const secret = getSecret(node);
+    const token = document.getElementById('tokenInput').value.trim();
+    const mime = getVideoMimeType(node.name);
+
+    const candidates = [];
+    if (secret.fileObj) {
+      candidates.push(trackObjectUrl(URL.createObjectURL(secret.fileObj)));
+    } else if (token) {
+      const bytes = await fetchFileBytes(node);
+      candidates.push(trackObjectUrl(URL.createObjectURL(new Blob([bytes], { type: mime }))));
+    } else {
+      if (node.size > 0 && node.size < 1024 && secret.lfsMediaUrl) {
+        candidates.push(secret.lfsMediaUrl);
+      }
+      if (secret.downloadUrl) candidates.push(secret.downloadUrl);
+      if (secret.lfsMediaUrl && !candidates.includes(secret.lfsMediaUrl)) candidates.push(secret.lfsMediaUrl);
+      if (secret.pagesUrl) candidates.push(secret.pagesUrl);
+    }
+
+    if (!candidates.length) {
+      throw new Error('재생 가능한 동영상 스트림 소스를 찾을 수 없습니다.');
+    }
+
+    formatControlsEl.innerHTML = `
+      <button type="button" class="btn btn-light" id="vidPlayPauseBtn">▶ 재생</button>
+      <button type="button" class="btn btn-light" id="vidMuteBtn">🔊 음소거</button>
+      <button type="button" class="btn btn-light" id="vidLoopBtn">🔁 반복</button>
+      <select id="vidSpeedSelect" class="btn btn-light" style="cursor:pointer;" title="재생 속도">
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1.0x</option>
+        <option value="1.25">1.25x</option>
+        <option value="1.5">1.5x</option>
+        <option value="2">2.0x</option>
+      </select>
+    `;
+
+    stageEl.innerHTML = `
+      <div class="media-viewer-wrap video-mode" id="mediaWrap">
+        <video
+          id="previewVideo"
+          class="preview-video"
+          controls
+          playsinline
+          preload="metadata"
+          controlsList="nodownload"
+          disablePictureInPicture
+        ></video>
+      </div>
+    `;
+
+    const mediaWrap = document.getElementById('mediaWrap');
+    const videoEl = document.getElementById('previewVideo');
+    const playPauseBtn = document.getElementById('vidPlayPauseBtn');
+    const muteBtn = document.getElementById('vidMuteBtn');
+    const loopBtn = document.getElementById('vidLoopBtn');
+    const speedSelect = document.getElementById('vidSpeedSelect');
+
+    function applyVideoSize(z, clientX, clientY) {
+      if (!document.body.contains(videoEl) || !document.body.contains(mediaWrap)) return;
+
+      const prevW = mediaWrap.scrollWidth;
+      const prevH = mediaWrap.scrollHeight;
+      const rect = mediaWrap.getBoundingClientRect();
+      const relX = clientX !== undefined ? (clientX - rect.left + mediaWrap.scrollLeft) / Math.max(1, prevW) : 0.5;
+      const relY = clientY !== undefined ? (clientY - rect.top + mediaWrap.scrollTop) / Math.max(1, prevH) : 0.5;
+
+      const pct = Math.round(z * 100);
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      if (vw > 0 && vh > 0) {
+        const availW = Math.max(160, mediaWrap.clientWidth - 32);
+        const availH = Math.max(120, mediaWrap.clientHeight - 32);
+        const fitScale = Math.min(availW / vw, availH / vh, 1);
+        const targetW = Math.max(120, Math.round(vw * fitScale * z));
+        const targetH = Math.max(68, Math.round(vh * fitScale * z));
+
+        videoEl.style.maxWidth = 'none';
+        videoEl.style.maxHeight = 'none';
+        videoEl.style.width = `${targetW}px`;
+        videoEl.style.height = `${targetH}px`;
+      } else {
+        videoEl.style.maxWidth = z <= 1 ? `${pct}%` : 'none';
+        videoEl.style.maxHeight = z <= 1 ? `${pct}%` : 'none';
+        videoEl.style.width = z > 1 ? `${pct}%` : 'auto';
+        videoEl.style.height = 'auto';
+      }
+
+      if (clientX !== undefined) {
+        requestAnimationFrame(() => {
+          if (!document.body.contains(mediaWrap)) return;
+          const newW = mediaWrap.scrollWidth;
+          const newH = mediaWrap.scrollHeight;
+          if (newW > mediaWrap.clientWidth) {
+            mediaWrap.scrollLeft = Math.max(0, relX * newW - (clientX - rect.left));
+          }
+          if (newH > mediaWrap.clientHeight) {
+            mediaWrap.scrollTop = Math.max(0, relY * newH - (clientY - rect.top));
+          }
+        });
+      }
+    }
+
+    repoState.applyActiveZoom = applyVideoSize;
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => applyVideoSize(repoState.viewerZoom));
+      resizeObserver.observe(mediaWrap);
+    }
+    repoState.viewerCleanup = () => {
+      if (resizeObserver) resizeObserver.disconnect();
+    };
+
+    let candidateIdx = 0;
+    let blobFallbackTried = false;
+
+    videoEl.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    videoEl.addEventListener('loadedmetadata', () => {
+      applyVideoSize(repoState.viewerZoom);
+    });
+
+    videoEl.addEventListener('play', () => { playPauseBtn.textContent = '⏸ 일시정지'; });
+    videoEl.addEventListener('pause', () => { playPauseBtn.textContent = '▶ 재생'; });
+
+    videoEl.addEventListener('error', async () => {
+      if (repoState.selectedNode !== node) return;
+
+      candidateIdx++;
+      if (candidateIdx < candidates.length) {
+        videoEl.src = candidates[candidateIdx];
+        videoEl.load();
+        return;
+      }
+
+      if (!blobFallbackTried && !secret.fileObj && secret.downloadUrl) {
+        blobFallbackTried = true;
+        try {
+          const bytes = await fetchFileBytes(node);
+          const blobUrl = trackObjectUrl(URL.createObjectURL(new Blob([bytes], { type: mime })));
+          videoEl.src = blobUrl;
+          videoEl.load();
+          return;
+        } catch (_) {}
+      }
+
+      const mediaErr = videoEl.error;
+      const errCodeMap = {
+        1: '사용자 또는 네트워크에 의해 동영상 로드가 중단되었습니다.',
+        2: '네트워크 오류로 동영상 데이터를 수신하지 못했습니다.',
+        3: '동영상 디코딩 오류가 발생했습니다 (손상된 파일이거나 미지원 코덱).',
+        4: '브라우저에서 지원하지 않는 동영상 포맷/코덱(예: H.265/HEVC, AVI, MKV)이거나 Git LFS 대용량 파일입니다.'
+      };
+      const reason = mediaErr ? (errCodeMap[mediaErr.code] || `미디어 오류 코드 (${mediaErr.code})`) : '동영상을 불러올 수 없습니다.';
+
+      const wrap = document.getElementById('mediaWrap');
+      if (wrap) {
+        wrap.innerHTML = `
+          <div class="media-error-box">
+            <div style="font-size:15px; font-weight:800; color:#fca5a5; margin-bottom:6px;">🎬 동영상을 재생할 수 없습니다</div>
+            <p style="margin-bottom:6px;">${escapeHtml(reason)}</p>
+            <p style="font-size:11.5px; color:#94a3b8;">웹 브라우저 표준 재생을 위해 <strong>H.264 (AVC) + AAC 코덱의 MP4</strong> 또는 <strong>WebM</strong> 형식을 권장합니다.</p>
+          </div>
+        `;
+      }
+    });
+
+    playPauseBtn.onclick = () => {
+      if (videoEl.paused) videoEl.play().catch(() => {});
+      else videoEl.pause();
+    };
+    muteBtn.onclick = () => {
+      videoEl.muted = !videoEl.muted;
+      muteBtn.textContent = videoEl.muted ? '🔇 음소거 해제' : '🔊 음소거';
+      muteBtn.classList.toggle('active', videoEl.muted);
+    };
+    loopBtn.onclick = () => {
+      videoEl.loop = !videoEl.loop;
+      loopBtn.classList.toggle('active', videoEl.loop);
+    };
+    speedSelect.onchange = () => {
+      videoEl.playbackRate = Number(speedSelect.value) || 1;
+    };
+
+    videoEl.src = candidates[0];
+  }
+
+  /* 1-C. Audio Viewer */
+  async function renderAudioViewer(node, formatControlsEl, stageEl) {
+    const secret = getSecret(node);
+    const token = document.getElementById('tokenInput').value.trim();
+    const ext = (node.name.split('.').pop() || '').toLowerCase();
+    const mime = ext === 'mp3' ? 'audio/mpeg' : `audio/${ext}`;
+
+    let srcUrl = '';
+    if (secret.fileObj) {
+      srcUrl = trackObjectUrl(URL.createObjectURL(secret.fileObj));
+    } else if (token || !secret.downloadUrl) {
+      const bytes = await fetchFileBytes(node);
+      srcUrl = trackObjectUrl(URL.createObjectURL(new Blob([bytes], { type: mime })));
+    } else {
+      srcUrl = secret.downloadUrl;
+    }
+
+    stageEl.innerHTML = `
+      <div class="media-viewer-wrap">
+        <div class="audio-player-card" id="audioCard">
+          <div style="font-size:36px;">🎧</div>
+          <div style="font-size:14px; font-weight:800; text-align:center; word-break:break-all;">${escapeHtml(node.name)}</div>
+          <audio id="previewAudio" controls controlsList="nodownload" style="width:100%;" src="${srcUrl}"></audio>
+        </div>
+      </div>
+    `;
+
+    bindElementZoom(() => document.getElementById('audioCard'));
+  }
+
+  /* Binary File Info Viewer */
+  function renderBinaryInfoViewer(node, stageEl) {
+    stageEl.innerHTML = `
+      <div id="binaryCard" style="padding:32px 20px; max-width:480px; margin:20px auto; background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; text-align:center;">
+        <div style="font-size:36px; margin-bottom:10px;">📦</div>
+        <h3 style="font-size:15px; margin-bottom:6px;">${escapeHtml(node.name)}</h3>
+        <p style="font-size:13px; color:#475569; line-height:1.55;">
+          이 파일은 텍스트 문서가 아닌 바이너리/압축 파일(${formatBytes(node.size)})이므로 브라우저 내 직접 미리보기를 지원하지 않습니다.
+        </p>
+      </div>
+    `;
+    bindElementZoom(() => document.getElementById('binaryCard'));
+  }
+
+  /* 2. HTML Viewer (Direct Live Preview + Universal Zoom & Ctrl+Wheel, Mode Toolbar Removed) */
+  function prepareProtectedPreviewHtml(htmlStr, node) {
+    const pagesUrl = getSecret(node).pagesUrl;
+    const baseTag = pagesUrl && !/<base\s/i.test(htmlStr)
+      ? `<base href="${pagesUrl.replace(/[^\/]*$/, '')}">`
+      : '';
+
+    const guardHead = `${baseTag}<style>*{-webkit-user-select:none!important;user-select:none!important;}@media print{html,body{display:none!important;}}</style><script>(function(){document.addEventListener('contextmenu',function(e){e.preventDefault();},true);document.addEventListener('copy',function(e){e.preventDefault();},true);document.addEventListener('cut',function(e){e.preventDefault();},true);document.addEventListener('dragstart',function(e){e.preventDefault();},true);document.addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey){e.preventDefault();e.stopPropagation();if(window.parent&&typeof window.parent.__onChildFrameWheel==='function'){var r=window.frameElement?window.frameElement.getBoundingClientRect():{left:0,top:0};window.parent.__onChildFrameWheel(e.deltaY,r.left+e.clientX,r.top+e.clientY);}}},{passive:false,capture:true});document.addEventListener('keydown',function(e){var k=(e.key||'').toLowerCase(),c=e.ctrlKey||e.metaKey;if(e.key==='F12'||e.keyCode===123||(e.ctrlKey&&e.shiftKey&&['i','j','c','k'].indexOf(k)!==-1)||(e.metaKey&&e.altKey&&['i','j','c','u'].indexOf(k)!==-1)||(c&&['u','s','p','c','x','a'].indexOf(k)!==-1)){e.preventDefault();e.stopPropagation();return;}if(window.parent&&typeof window.parent.__onChildFrameZoomKey==='function'){if(e.key==='+'||e.key==='='){e.preventDefault();window.parent.__onChildFrameZoomKey('in');}else if(e.key==='-'||e.key==='_'){e.preventDefault();window.parent.__onChildFrameZoomKey('out');}else if(e.key==='0'){e.preventDefault();window.parent.__onChildFrameZoomKey('reset');}}},true);})();<\/script>`;
+
+    if (/<head[^>]*>/i.test(htmlStr)) {
+      return htmlStr.replace(/<head[^>]*>/i, (m) => `${m}${guardHead}`);
+    }
+    return `${guardHead}\n${htmlStr}`;
+  }
+
+  async function renderHtmlViewer(node, stageEl) {
+    const htmlCode = await fetchFileText(node);
+    const previewHtml = prepareProtectedPreviewHtml(htmlCode, node);
+    const iframe = mountScalableIframe(stageEl, { isHtml: true });
+    iframe.srcdoc = previewHtml;
+  }
+
+  /* 3. PDF Viewer (With Universal Zoom & Ctrl+Wheel) */
+  async function renderPdfViewer(node, stageEl) {
+    const bytes = await fetchFileBytes(node);
+    const blobUrl = trackObjectUrl(URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })));
+    const iframe = mountScalableIframe(stageEl, { isHtml: false });
+    iframe.src = `${blobUrl}#toolbar=0&navpanes=0`;
+  }
+
+  /* 4. HWPX Viewer (KS X 6101 XML Extractor) */
+  async function renderHwpxViewer(node, stageEl) {
+    const bytes = await fetchFileBytes(node);
+    const zipFiles = await readZipEntries(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const decoder = new TextDecoder('utf-8');
+
+    const sectionKeys = Object.keys(zipFiles)
+      .filter(k => /^Contents\/section\d+\.xml$/i.test(k))
+      .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
+
+    let htmlBody = '';
+    if (sectionKeys.length > 0) {
+      const parser = new DOMParser();
+      for (const key of sectionKeys) {
+        const xmlStr = decoder.decode(zipFiles[key]);
+        const xmlDoc = parser.parseFromString(xmlStr, 'text/xml');
+        const secEl = xmlDoc.documentElement;
+
+        Array.from(secEl.children).forEach((child) => {
+          const localName = child.localName || child.nodeName.split(':').pop();
+          if (localName === 'p') {
+            const texts = Array.from(child.getElementsByTagName('*'))
+              .filter(el => (el.localName || el.nodeName.split(':').pop()) === 't')
+              .map(el => el.textContent)
+              .join('');
+            if (texts.trim()) {
+              if (/^\d+\.\s/.test(texts.trim())) {
+                htmlBody += `<h2>${escapeHtml(texts)}</h2>`;
+              } else {
+                htmlBody += `<p>${escapeHtml(texts)}</p>`;
+              }
+            }
+          } else if (localName === 'tbl') {
+            htmlBody += '<table>';
+            const rows = Array.from(child.getElementsByTagName('*')).filter(el => (el.localName || el.nodeName.split(':').pop()) === 'tr');
+            rows.forEach((tr, rIdx) => {
+              htmlBody += '<tr>';
+              const cells = Array.from(tr.getElementsByTagName('*')).filter(el => (el.localName || el.nodeName.split(':').pop()) === 'tc');
+              cells.forEach(tc => {
+                const cellText = Array.from(tc.getElementsByTagName('*'))
+                  .filter(el => (el.localName || el.nodeName.split(':').pop()) === 't')
+                  .map(el => el.textContent)
+                  .join(' ');
+                const tag = rIdx === 0 ? 'th' : 'td';
+                htmlBody += `<${tag}>${escapeHtml(cellText)}</${tag}>`;
+              });
+              htmlBody += '</tr>';
+            });
+            htmlBody += '</table>';
+          }
+        });
+      }
+    } else if (zipFiles['Preview/PrvText.txt']) {
+      const prvText = decoder.decode(zipFiles['Preview/PrvText.txt']);
+      htmlBody = prvText.split('\n').map(line => `<p>${escapeHtml(line)}</p>`).join('');
+    } else {
+      htmlBody = '<p>HWPX 내부 섹션 XML을 찾을 수 없습니다.</p>';
+    }
+
+    stageEl.innerHTML = `
+      <div class="doc-paper-wrap">
+        <article class="doc-paper" id="docPaperEl">
+          <h1>${escapeHtml(node.name)}</h1>
+          ${htmlBody}
+        </article>
+      </div>
+    `;
+
+    bindElementZoom(() => document.getElementById('docPaperEl'));
+  }
+
+  /* 5. DOCX Viewer (word/document.xml Parser) */
+  async function renderDocxViewer(node, stageEl) {
+    const bytes = await fetchFileBytes(node);
+    const zipFiles = await readZipEntries(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const decoder = new TextDecoder('utf-8');
+
+    const docEntry = zipFiles['word/document.xml'];
+    if (!docEntry) throw new Error('word/document.xml을 찾을 수 없습니다.');
+
+    const xmlDoc = new DOMParser().parseFromString(decoder.decode(docEntry), 'text/xml');
+    const bodyEl = xmlDoc.getElementsByTagName('*');
+    let bodyNode = null;
+    for (const el of bodyEl) {
+      if ((el.localName || el.nodeName.split(':').pop()) === 'body') { bodyNode = el; break; }
+    }
+
+    let htmlBody = '';
+    if (bodyNode) {
+      Array.from(bodyNode.children).forEach(child => {
+        const localName = child.localName || child.nodeName.split(':').pop();
+        if (localName === 'p') {
+          const text = Array.from(child.getElementsByTagName('*'))
+            .filter(el => (el.localName || el.nodeName.split(':').pop()) === 't')
+            .map(el => el.textContent)
+            .join('');
+          const styleEl = Array.from(child.getElementsByTagName('*'))
+            .find(el => (el.localName || el.nodeName.split(':').pop()) === 'pStyle');
+          const styleVal = styleEl ? (styleEl.getAttribute('w:val') || styleEl.getAttribute('val') || '') : '';
+
+          if (text.trim()) {
+            if (styleVal.includes('Heading1') || styleVal === '1') htmlBody += `<h1>${escapeHtml(text)}</h1>`;
+            else if (styleVal.includes('Heading2') || styleVal === '2') htmlBody += `<h2>${escapeHtml(text)}</h2>`;
+            else if (styleVal.includes('Heading3') || styleVal === '3') htmlBody += `<h3>${escapeHtml(text)}</h3>`;
+            else htmlBody += `<p>${escapeHtml(text)}</p>`;
+          }
+        } else if (localName === 'tbl') {
+          htmlBody += '<table>';
+          const rows = Array.from(child.getElementsByTagName('*')).filter(el => (el.localName || el.nodeName.split(':').pop()) === 'tr');
+          rows.forEach((tr, rIdx) => {
+            htmlBody += '<tr>';
+            const cells = Array.from(tr.getElementsByTagName('*')).filter(el => (el.localName || el.nodeName.split(':').pop()) === 'tc');
+            cells.forEach(tc => {
+              const cellText = Array.from(tc.getElementsByTagName('*'))
+                .filter(el => (el.localName || el.nodeName.split(':').pop()) === 't')
+                .map(el => el.textContent)
+                .join(' ');
+              const tag = rIdx === 0 ? 'th' : 'td';
+              htmlBody += `<${tag}>${escapeHtml(cellText)}</${tag}>`;
+            });
+            htmlBody += '</tr>';
+          });
+          htmlBody += '</table>';
+        }
+      });
+    }
+
+    stageEl.innerHTML = `
+      <div class="doc-paper-wrap">
+        <article class="doc-paper" id="docPaperEl">${htmlBody || '<p>문서 내용이 비어 있습니다.</p>'}</article>
+      </div>
+    `;
+
+    bindElementZoom(() => document.getElementById('docPaperEl'));
+  }
+
+  /* 6. PPTX Slide Deck Viewer */
+  async function renderPptxViewer(node, formatControlsEl, stageEl) {
+    const bytes = await fetchFileBytes(node);
+    const zipFiles = await readZipEntries(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const decoder = new TextDecoder('utf-8');
+
+    const slideKeys = Object.keys(zipFiles)
+      .filter(k => /^ppt\/slides\/slide\d+\.xml$/i.test(k))
+      .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
+
+    const parser = new DOMParser();
+    const slidesData = slideKeys.map((key, idx) => {
+      const xmlDoc = parser.parseFromString(decoder.decode(zipFiles[key]), 'text/xml');
+      const paras = Array.from(xmlDoc.getElementsByTagName('*'))
+        .filter(el => (el.localName || el.nodeName.split(':').pop()) === 'p')
+        .map(pEl => Array.from(pEl.getElementsByTagName('*'))
+          .filter(el => (el.localName || el.nodeName.split(':').pop()) === 't')
+          .map(el => el.textContent)
+          .join('')
+          .trim()
+        )
+        .filter(Boolean);
+
+      return {
+        index: idx + 1,
+        title: paras[0] || `슬라이드 ${idx + 1}`,
+        lines: paras.slice(1)
+      };
+    });
+
+    if (!slidesData.length) throw new Error('PPTX 슬라이드 데이터를 찾을 수 없습니다.');
+
+    const drawSlide = () => {
+      const curr = slidesData[repoState.pptxSlideIdx];
+      formatControlsEl.innerHTML = `
+        <button type="button" class="btn btn-light" id="pptPrev" title="이전 슬라이드">◀ 이전</button>
+        <span style="font-size:11.5px; font-weight:800; padding:0 5px; font-family:'JetBrains Mono',monospace;">${curr.index}/${slidesData.length}</span>
+        <button type="button" class="btn btn-light" id="pptNext" title="다음 슬라이드">다음 ▶</button>
+      `;
+
+      document.getElementById('pptPrev').onclick = () => {
+        if (repoState.pptxSlideIdx > 0) { repoState.pptxSlideIdx--; drawSlide(); }
+      };
+      document.getElementById('pptNext').onclick = () => {
+        if (repoState.pptxSlideIdx < slidesData.length - 1) { repoState.pptxSlideIdx++; drawSlide(); }
+      };
+
+      const thumbsHtml = slidesData.map((s, i) => `
+        <div class="pptx-thumb-item ${i === repoState.pptxSlideIdx ? 'active' : ''}" data-sidx="${i}">
+          <div style="font-weight:800; color:#38bdf8; margin-bottom:3px;">SLIDE ${String(s.index).padStart(2, '0')}</div>
+          <div style="line-height:1.35;">${escapeHtml(s.title)}</div>
+        </div>
+      `).join('');
+
+      const bodyLinesHtml = curr.lines.length
+        ? curr.lines.map(l => `<p style="padding:7px 11px; background:#f8fafc; border-left:3px solid #2563eb; border-radius:5px;">${escapeHtml(l)}</p>`).join('')
+        : '<p style="color:#64748b;">본문 텍스트가 없는 슬라이드입니다.</p>';
+
+      stageEl.innerHTML = `
+        <div class="pptx-workspace">
+          <div class="pptx-thumbs">${thumbsHtml}</div>
+          <div class="pptx-stage">
+            <div class="pptx-slide-card" id="pptxSlideCard" style="zoom:${repoState.viewerZoom};">
+              <div>
+                <div class="pptx-slide-title">${escapeHtml(curr.title)}</div>
+                <div class="pptx-slide-body">${bodyLinesHtml}</div>
+              </div>
+              <div style="text-align:right; font-size:11.5px; color:#64748b; border-top:1px solid #e2e8f0; padding-top:6px;">
+                ${escapeHtml(node.name)} — Slide ${curr.index} of ${slidesData.length}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      bindElementZoom(() => document.getElementById('pptxSlideCard'));
+
+      stageEl.querySelectorAll('.pptx-thumb-item').forEach(el => {
+        el.onclick = () => { repoState.pptxSlideIdx = Number(el.dataset.sidx); drawSlide(); };
+      });
+    };
+
+    drawSlide();
+  }
+
+  /* 7. XLSX / CSV Spreadsheet Viewer */
+  function colLettersToIndex(letters) {
+    let col = 0;
+    for (let i = 0; i < letters.length; i++) {
+      col = col * 26 + (letters.charCodeAt(i) - 64);
+    }
+    return col - 1;
+  }
+
+  function indexToColLetters(idx) {
+    let s = '';
+    let n = idx + 1;
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      s = String.fromCharCode(65 + rem) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+
+  async function renderXlsxViewer(node, stageEl) {
+    const ext = node.name.split('.').pop().toLowerCase();
+    let sheets = [];
+
+    if (ext === 'csv') {
+      const csvText = await fetchFileText(node);
+      const rows = csvText.trim().split(/\r?\n/).map(line => line.split(','));
+      sheets = [{ name: 'CSV_Sheet', rows }];
+    } else {
+      const bytes = await fetchFileBytes(node);
+      const zipFiles = await readZipEntries(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+      const decoder = new TextDecoder('utf-8');
+      const parser = new DOMParser();
+
+      let sharedStrings = [];
+      if (zipFiles['xl/sharedStrings.xml']) {
+        const ssDoc = parser.parseFromString(decoder.decode(zipFiles['xl/sharedStrings.xml']), 'text/xml');
+        sharedStrings = Array.from(ssDoc.getElementsByTagName('*'))
+          .filter(el => (el.localName || el.nodeName.split(':').pop()) === 'si')
+          .map(si => Array.from(si.getElementsByTagName('*'))
+            .filter(el => (el.localName || el.nodeName.split(':').pop()) === 't')
+            .map(t => t.textContent)
+            .join('')
+          );
+      }
+
+      let sheetNames = [];
+      if (zipFiles['xl/workbook.xml']) {
+        const wbDoc = parser.parseFromString(decoder.decode(zipFiles['xl/workbook.xml']), 'text/xml');
+        sheetNames = Array.from(wbDoc.getElementsByTagName('*'))
+          .filter(el => (el.localName || el.nodeName.split(':').pop()) === 'sheet')
+          .map(s => s.getAttribute('name') || 'Sheet');
+      }
+
+      const sheetKeys = Object.keys(zipFiles)
+        .filter(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
+        .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
+
+      sheets = sheetKeys.map((key, idx) => {
+        const wsDoc = parser.parseFromString(decoder.decode(zipFiles[key]), 'text/xml');
+        const rowEls = Array.from(wsDoc.getElementsByTagName('*')).filter(el => (el.localName || el.nodeName.split(':').pop()) === 'row');
+        const rows = rowEls.map(rEl => {
+          const cellEls = Array.from(rEl.getElementsByTagName('*')).filter(el => (el.localName || el.nodeName.split(':').pop()) === 'c');
+          const rowArr = [];
+          cellEls.forEach((cEl, fallbackIdx) => {
+            const refAttr = cEl.getAttribute('r') || '';
+            const colMatch = refAttr.match(/^([A-Z]+)/i);
+            const colIdx = colMatch ? colLettersToIndex(colMatch[1].toUpperCase()) : fallbackIdx;
+
+            const tAttr = cEl.getAttribute('t');
+            let val = '';
+            if (tAttr === 's') {
+              const vEl = Array.from(cEl.getElementsByTagName('*')).find(el => (el.localName || el.nodeName.split(':').pop()) === 'v');
+              const ssIdx = vEl ? parseInt(vEl.textContent, 10) : -1;
+              val = sharedStrings[ssIdx] ?? '';
+            } else if (tAttr === 'inlineStr') {
+              val = Array.from(cEl.getElementsByTagName('*'))
+                .filter(el => (el.localName || el.nodeName.split(':').pop()) === 't')
+                .map(t => t.textContent)
+                .join('');
+            } else {
+              const vEl = Array.from(cEl.getElementsByTagName('*')).find(el => (el.localName || el.nodeName.split(':').pop()) === 'v');
+              val = vEl ? vEl.textContent : '';
+            }
+            rowArr[colIdx] = val;
+          });
+          return rowArr;
+        });
+        return { name: sheetNames[idx] || `Sheet${idx + 1}`, rows };
+      });
+    }
+
+    if (!sheets.length) throw new Error('시트 데이터를 읽을 수 없습니다.');
+
+    const drawSheet = () => {
+      const activeSheet = sheets[repoState.xlsxSheetIdx] || sheets[0];
+      const maxCols = Math.max(1, ...activeSheet.rows.map(r => r.length));
+
+      const tabsHtml = sheets.map((s, i) => `
+        <button type="button" class="xlsx-tab ${i === repoState.xlsxSheetIdx ? 'active' : ''}" data-shidx="${i}">${escapeHtml(s.name)}</button>
+      `).join('');
+
+      let colHeaders = '<th>#</th>';
+      for (let c = 0; c < maxCols; c++) {
+        colHeaders += `<th>${indexToColLetters(c)}</th>`;
+      }
+
+      const bodyRowsHtml = activeSheet.rows.map((r, rIdx) => {
+        let tds = `<th style="position:static;">${rIdx + 1}</th>`;
+        for (let c = 0; c < maxCols; c++) {
+          tds += `<td>${escapeHtml(r[c] ?? '')}</td>`;
+        }
+        return `<tr>${tds}</tr>`;
+      }).join('');
+
+      stageEl.innerHTML = `
+        <div class="xlsx-wrap">
+          <div class="xlsx-sheet-tabs">${tabsHtml}</div>
+          <div class="xlsx-grid-scroll">
+            <table class="xlsx-table" id="xlsxTableEl" style="zoom:${repoState.viewerZoom};">
+              <thead><tr>${colHeaders}</tr></thead>
+              <tbody>${bodyRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      bindElementZoom(() => document.getElementById('xlsxTableEl'));
+
+      stageEl.querySelectorAll('.xlsx-tab').forEach(btn => {
+        btn.onclick = () => { repoState.xlsxSheetIdx = Number(btn.dataset.shidx); drawSheet(); };
+      });
+    };
+
+    drawSheet();
+  }
+
+  /* 8. Markdown & Source Code Viewer */
+  async function renderCodeOrMarkdownViewer(node, category, formatControlsEl, stageEl) {
+    if (node.size > 3 * 1024 * 1024) {
+      throw new Error(`파일 크기(${formatBytes(node.size)})가 3MB를 초과하여 텍스트 뷰어에서 열 수 없습니다.`);
+    }
+
+    const bytes = await fetchFileBytes(node);
+    const sampleLen = Math.min(bytes.length, 4096);
+    for (let i = 0; i < sampleLen; i++) {
+      if (bytes[i] === 0) {
+        renderBinaryInfoViewer(node, stageEl);
+        return;
+      }
+    }
+
+    const text = new TextDecoder('utf-8').decode(bytes);
+    getSecret(node).content = text;
+
+    const renderView = () => {
+      if (category === 'markdown') {
+        formatControlsEl.innerHTML = `
+          <button type="button" class="btn btn-light ${repoState.mdMode === 'rendered' ? 'active' : ''}" id="mdRenderedBtn">문서 보기</button>
+          <button type="button" class="btn btn-light ${repoState.mdMode === 'raw' ? 'active' : ''}" id="mdRawBtn">원본</button>
+        `;
+        document.getElementById('mdRenderedBtn').onclick = () => { repoState.mdMode = 'rendered'; renderView(); };
+        document.getElementById('mdRawBtn').onclick = () => { repoState.mdMode = 'raw'; renderView(); };
+      }
+
+      if (category === 'markdown' && repoState.mdMode === 'rendered') {
+        const rendered = escapeHtml(text)
+          .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+          .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+          .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/`([^`]+)`/g, '<code style="background:#f1f5f9;padding:2px 5px;border-radius:4px;font-family:JetBrains Mono,monospace;">$1</code>')
+          .replace(/^- (.*$)/gim, '<li>$1</li>')
+          .replace(/\n/g, '<br>');
+        stageEl.innerHTML = `<div class="doc-paper-wrap"><article class="doc-paper" id="zoomableTextTarget" style="zoom:${repoState.viewerZoom};">${rendered}</article></div>`;
+      } else {
+        stageEl.innerHTML = `<pre class="code-viewer" id="zoomableTextTarget" style="zoom:${repoState.viewerZoom};">${escapeHtml(text)}</pre>`;
+      }
+
+      bindElementZoom(() => document.getElementById('zoomableTextTarget'));
+    };
+
+    renderView();
+  }
+
+  /* ============================================================================
+   * 9. Utilities, Resizable & Collapsible Sidebar, Event Bindings
+   * ============================================================================ */
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showBanner(msg, isError) {
+    const el = document.getElementById('statusBanner');
+    el.textContent = msg;
+    el.className = 'status-banner' + (isError ? ' error' : '');
+    el.style.display = 'flex';
+  }
+
+  function hideBanner() {
+    document.getElementById('statusBanner').style.display = 'none';
+  }
+
+  document.getElementById('repoForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const url = document.getElementById('repoUrlInput').value.trim();
+    loadGithubRepository(url);
+  });
+
+  document.getElementById('branchSelect').addEventListener('change', (e) => {
+    const url = document.getElementById('repoUrlInput').value.trim();
+    if (!url.startsWith('local://')) {
+      loadGithubRepository(url, e.target.value);
+    }
+  });
+
+  document.getElementById('resetDefaultBtn').addEventListener('click', resetToDefaultSigmax);
+  document.getElementById('openLocalFolderBtn').addEventListener('click', () => {
+    document.getElementById('localFolderInput').click();
+  });
+  document.getElementById('expandAllBtn').addEventListener('click', () => expandAllDirs(true));
+  document.getElementById('collapseAllBtn').addEventListener('click', () => expandAllDirs(false));
+  document.getElementById('treeFilterInput').addEventListener('input', renderTree);
+
+  // Resizable & Collapsible Sidebar Logic
+  const workspace = document.getElementById('workspace');
+  const resizer = document.getElementById('resizer');
+  const sidebar = document.getElementById('sidebar');
+  const hideSidebarBtn = document.getElementById('hideSidebarBtn');
+  const toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
+  const resizerToggleBtn = document.getElementById('resizerToggleBtn');
+
+  function setSidebarCollapsed(collapsed) {
+    repoState.sidebarCollapsed = Boolean(collapsed);
+    sidebar.classList.toggle('collapsed', repoState.sidebarCollapsed);
+    resizer.classList.toggle('collapsed', repoState.sidebarCollapsed);
+
+    if (repoState.sidebarCollapsed) {
+      toggleSidebarBtn.textContent = '📂 파일 트리 열기';
+      toggleSidebarBtn.classList.add('active');
+      resizerToggleBtn.textContent = '▶';
+      resizerToggleBtn.title = '파일 트리 열기';
+    } else {
+      sidebar.style.width = `${repoState.sidebarWidth}px`;
+      toggleSidebarBtn.textContent = '◀ 트리 숨기기';
+      toggleSidebarBtn.classList.remove('active');
+      resizerToggleBtn.textContent = '◀';
+      resizerToggleBtn.title = '파일 트리 숨기기';
+    }
+  }
+
+  hideSidebarBtn.addEventListener('click', () => setSidebarCollapsed(true));
+  toggleSidebarBtn.addEventListener('click', () => setSidebarCollapsed(!repoState.sidebarCollapsed));
+  resizerToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setSidebarCollapsed(!repoState.sidebarCollapsed);
+  });
+  resizer.addEventListener('dblclick', () => setSidebarCollapsed(!repoState.sidebarCollapsed));
+
+  let isResizing = false;
+
+  resizer.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || e.target === resizerToggleBtn) return;
+    isResizing = true;
+    resizer.classList.add('dragging');
+    document.body.classList.add('resizing-col');
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!isResizing) return;
+    const workspaceLeft = workspace.getBoundingClientRect().left;
+    const rawWidth = e.clientX - workspaceLeft;
+
+    if (rawWidth < 95) {
+      if (!repoState.sidebarCollapsed) {
+        setSidebarCollapsed(true);
+      }
+      return;
+    }
+
+    if (repoState.sidebarCollapsed) {
+      setSidebarCollapsed(false);
+    }
+
+    const maxAllowed = Math.max(300, Math.min(680, window.innerWidth - 260));
+    const newWidth = Math.min(maxAllowed, Math.max(170, rawWidth));
+    repoState.sidebarWidth = newWidth;
+    sidebar.style.width = `${newWidth}px`;
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (isResizing) {
+      isResizing = false;
+      resizer.classList.remove('dragging');
+      document.body.classList.remove('resizing-col');
+    }
+  });
+
+  // Auto-load default repository on startup
+  loadGithubRepository(DEFAULT_REPO_URL);
+})();
+</script>
+</body>
+</html>

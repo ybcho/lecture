@@ -1031,7 +1031,7 @@
   <!-- Top Repository URL Bar -->
   <header class="topbar">
     <div class="brand-title">
-      <span>📁 SIGMAX RepoExplorer</span>
+      <span>📁 lecture RepoExplorer</span>
       <span class="brand-badge">Universal Viewer</span>
     </div>
 
@@ -1040,8 +1040,8 @@
         type="text"
         id="repoUrlInput"
         class="url-input"
-        value="https://ybcho.github.io/sigmax/"
-        placeholder="Repository URL 입력 (예: https://ybcho.github.io/sigmax/ 또는 https://github.com/ybcho/sigmax)"
+        value="https://ybcho.github.io/lecture/"
+        placeholder="Repository URL 입력 (예: https://ybcho.github.io/lecture/ 또는 https://github.com/ybcho/lecture)"
         title="GitHub Pages URL 또는 GitHub Repository URL"
       />
       <select id="branchSelect" class="branch-select" title="브랜치 선택">
@@ -1058,7 +1058,7 @@
     </form>
 
     <div style="display:flex; gap:5px; align-items:center;">
-      <button type="button" class="btn btn-dark" id="resetDefaultBtn" title="기본 저장소 다시 불러오기">SIGMAX 기본 URL</button>
+      <button type="button" class="btn btn-dark" id="resetDefaultBtn" title="기본 저장소 다시 불러오기">lecture 기본 URL</button>
       <button type="button" class="btn btn-dark" id="openLocalFolderBtn" title="내 PC의 로컬 폴더 열기">로컬 폴더</button>
       <input type="file" id="localFolderInput" webkitdirectory directory multiple style="display:none" />
     </div>
@@ -1098,7 +1098,7 @@
           <span class="header-divider"></span>
           <div class="selected-file-summary" id="selectedFileSummary">
             <span class="header-file-icon" id="detailIcon">📁</span>
-            <span class="header-file-name" id="detailName" title="sigmax">sigmax</span>
+            <span class="header-file-name" id="detailName" title="lecture">lecture</span>
             <span class="ext-pill ext-code" id="detailBadge">양식분류: FOLDER</span>
             <span class="header-meta-chip" id="detailSize">파일크기: 0 B</span>
           </div>
@@ -1303,15 +1303,15 @@
   /* ============================================================================
    * 2. Encapsulated Repository State & Universal Zoom Engine
    * ============================================================================ */
-  const DEFAULT_REPO_URL = 'https://ybcho.github.io/sigmax/';
+  const DEFAULT_REPO_URL = 'https://ybcho.github.io/lecture/';
 
   const _nodeSecretMap = new WeakMap();
 
   const repoState = {
     sourceType: 'github',
-    repoTitle: 'ybcho/sigmax',
+    repoTitle: 'ybcho/lecture',
     owner: 'ybcho',
-    repo: 'sigmax',
+    repo: 'lecture',
     branch: 'main',
     rootNode: null,
     selectedNode: null,
@@ -1531,7 +1531,7 @@
   async function loadGithubRepository(url, requestedBranch = '') {
     const parsed = parseRepositoryUrl(url);
     if (!parsed) {
-      showBanner('올바른 Repository URL을 입력하세요. 예: https://ybcho.github.io/sigmax/ 또는 https://github.com/ybcho/sigmax', true);
+      showBanner('올바른 Repository URL을 입력하세요. 예: https://ybcho.github.io/lecture/ 또는 https://github.com/ybcho/lecture', true);
       return;
     }
 
@@ -1630,7 +1630,7 @@
     }
   }
 
-  function resetToDefaultSigmax() {
+  function resetToDefaultlecture() {
     document.getElementById('repoUrlInput').value = DEFAULT_REPO_URL;
     loadGithubRepository(DEFAULT_REPO_URL);
   }
@@ -2911,7 +2911,7 @@
     }
   });
 
-  document.getElementById('resetDefaultBtn').addEventListener('click', resetToDefaultSigmax);
+  document.getElementById('resetDefaultBtn').addEventListener('click', resetToDefaultlecture);
   document.getElementById('openLocalFolderBtn').addEventListener('click', () => {
     document.getElementById('localFolderInput').click();
   });

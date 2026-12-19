@@ -1,1 +1,4541 @@
-dd
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML → PPTX 변환기 &amp; GitHub 뷰어 (ybcho/lecture/data)</title>
+  <!-- PptxGenJS (HTML -> PPTX 생성) -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <!-- JSZip (PPTX OOXML 파싱 및 뷰어) -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <!-- html2canvas (선택: 디자인 유지 스냅샷 모드) -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0f172a;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --stage-bg: #0f172a;
+      --stage-surface: #1e293b;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.35);
+      --font-sans: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Pretendard", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* ===== App Shell ===== */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ===== Top Header ===== */
+    .topbar {
+      height: 58px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #1e3a8a);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-soft);
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand-sub a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .brand-sub a:hover { text-decoration: underline; }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .status-pill.ok {
+      background: var(--success-soft);
+      color: #065f46;
+      border-color: #a7f3d0;
+    }
+    .status-pill.ok .status-dot { background: var(--success); }
+    .status-pill.warn {
+      background: var(--warn-soft);
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .status-pill.warn .status-dot { background: var(--warn); }
+    .status-pill.err {
+      background: var(--danger-soft);
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+    .status-pill.err .status-dot { background: var(--danger); }
+
+    /* ===== Buttons ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: #94a3b8;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+    .btn-success:hover:not(:disabled) {
+      background: #047857;
+      border-color: #047857;
+    }
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fff;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-soft);
+    }
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-muted);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg);
+      color: var(--text);
+      border-color: transparent;
+    }
+    .btn-sm {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 12px;
+    }
+    .btn-icon {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+    }
+
+    /* ===== Main Workspace Layout ===== */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* ===== Left Sidebar ===== */
+    .sidebar {
+      width: 370px;
+      min-width: 310px;
+      max-width: 460px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .sidebar-section {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 6px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px 12px;
+      text-align: center;
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .dropzone-icon {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 6px;
+      border-radius: 50%;
+      background: #dbeafe;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dropzone-main {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .dropzone-sub {
+      font-size: 11.5px;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .selected-html-bar {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-sm);
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .selected-html-bar.show { display: flex; }
+    .selected-html-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .selected-html-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1e40af;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .version-preview {
+      font-size: 11.5px;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .version-preview code {
+      background: #fff;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid #bfdbfe;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* Options Accordion */
+    .options-toggle {
+      margin-top: 8px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .options-toggle:hover { background: var(--bg); }
+    .options-grid {
+      display: none;
+      margin-top: 8px;
+      padding: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      gap: 8px;
+      flex-direction: column;
+    }
+    .options-grid.open { display: flex; }
+    .opt-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+    .opt-row label {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .opt-row select, .opt-row input[type="text"] {
+      height: 28px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 0 7px;
+      font-size: 11.5px;
+      background: #fff;
+      color: var(--text);
+    }
+    .opt-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .opt-check input { margin: 0; }
+
+    .convert-actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 6px;
+    }
+    .convert-actions .btn-primary { flex: 1; }
+
+    .progress-wrap {
+      margin-top: 8px;
+      display: none;
+    }
+    .progress-wrap.show { display: block; }
+    .progress-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #3b82f6);
+      transition: width 0.2s ease;
+    }
+    .progress-text {
+      font-size: 11px;
+      color: var(--text-soft);
+      margin-top: 4px;
+    }
+
+    /* ===== Directory Tree Panel ===== */
+    .dir-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .dir-header {
+      padding: 10px 14px 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: var(--surface);
+    }
+    .dir-path-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .dir-path {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      font-family: var(--font-mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dir-search-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .dir-search {
+      flex: 1;
+      height: 30px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 0 9px;
+      font-size: 12px;
+      background: var(--surface-2);
+    }
+    .dir-search:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .dir-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .dir-empty {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-soft);
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+    .file-group-header {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-soft);
+      padding: 6px 8px 2px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      position: relative;
+    }
+    .file-item:hover {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    .file-item.active {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+    }
+    .file-item-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      background: #fee2e2;
+      color: #c2410c;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      letter-spacing: -0.02em;
+    }
+    .file-item.active .file-item-icon {
+      background: #ea580c;
+      color: #fff;
+    }
+    .file-item-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .file-item-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .file-item-meta {
+      font-size: 11px;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+    .badge-ver {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+    .badge-gh {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .badge-local {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .badge-both {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .file-item-actions {
+      display: none;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .file-item:hover .file-item-actions,
+    .file-item.active .file-item-actions {
+      display: flex;
+    }
+    .dir-footer {
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 11px;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* ===== Right Viewer Panel ===== */
+    .viewer-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--stage-bg);
+    }
+    .viewer-toolbar {
+      min-height: 50px;
+      flex-shrink: 0;
+      background: var(--stage-surface);
+      border-bottom: 1px solid #334155;
+      color: #f8fafc;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .viewer-file-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .viewer-file-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 280px;
+    }
+    .viewer-meta-pill {
+      font-size: 11px;
+      color: #cbd5e1;
+      background: #0f172a;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      white-space: nowrap;
+    }
+    .viewer-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .v-btn {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.12s;
+      white-space: nowrap;
+    }
+    .v-btn:hover:not(:disabled) {
+      background: #334155;
+      border-color: #64748b;
+    }
+    .v-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .v-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .slide-counter-input {
+      width: 44px;
+      height: 30px;
+      text-align: center;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .slide-counter-total {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-right: 4px;
+    }
+
+    /* Viewer Stage */
+    .viewer-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(14, 165, 233, 0.06), transparent 45%),
+        #0f172a;
+    }
+    .stage-frame {
+      position: relative;
+      background: #ffffff;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      flex-shrink: 0;
+      border-radius: 3px;
+    }
+    .office-iframe-wrap {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      background: #fff;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    .office-iframe-wrap.show { display: flex; }
+    .office-iframe-wrap iframe {
+      flex: 1;
+      width: 100%;
+      border: 0;
+    }
+    .office-banner {
+      padding: 7px 12px;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Empty / Loading State */
+    .viewer-empty {
+      max-width: 520px;
+      text-align: center;
+      color: #cbd5e1;
+      padding: 36px 28px;
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid #334155;
+    }
+    .viewer-empty-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: rgba(37, 99, 235, 0.2);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: #60a5fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .viewer-empty h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: #f8fafc;
+    }
+    .viewer-empty p {
+      margin: 0 0 18px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #94a3b8;
+    }
+    .viewer-empty-steps {
+      text-align: left;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid #334155;
+      border-radius: 9px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      font-size: 12.2px;
+      line-height: 1.7;
+      color: #cbd5e1;
+    }
+    .viewer-empty-steps strong { color: #f8fafc; }
+
+    /* Nav floating arrows */
+    .stage-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 56px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.55);
+      color: #f8fafc;
+      font-size: 20px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      transition: background 0.15s;
+      z-index: 5;
+    }
+    .stage-nav:hover:not(:disabled) { background: rgba(37, 99, 235, 0.8); }
+    .stage-nav:disabled { opacity: 0.25; cursor: not-allowed; }
+    .stage-nav.prev { left: 14px; }
+    .stage-nav.next { right: 14px; }
+
+    /* Speaker notes drawer */
+    .notes-bar {
+      display: none;
+      max-height: 120px;
+      overflow-y: auto;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 10px 18px;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .notes-bar.show { display: block; }
+    .notes-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #93c5fd;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+    }
+
+    /* Thumbnails Strip */
+    .thumb-strip {
+      height: 106px;
+      flex-shrink: 0;
+      background: #020617;
+      border-top: 1px solid #334155;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      overflow-x: auto;
+    }
+    .thumb-strip.show { display: flex; }
+    .thumb-item {
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .thumb-num {
+      font-size: 10px;
+      font-weight: 700;
+      color: #94a3b8;
+      width: 14px;
+      text-align: right;
+    }
+    .thumb-box {
+      position: relative;
+      background: #fff;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 2px solid #334155;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      transition: border-color 0.12s, transform 0.12s;
+    }
+    .thumb-item:hover .thumb-box { border-color: #60a5fa; }
+    .thumb-item.active .thumb-box {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59,130,246,0.4);
+    }
+    .thumb-item.active .thumb-num { color: #60a5fa; }
+
+    /* ===== Rendered PPTX Slide Elements ===== */
+    .pptx-slide {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      user-select: text;
+    }
+    .pptx-el {
+      position: absolute;
+      box-sizing: border-box;
+      transform-origin: center center;
+    }
+    .pptx-tx {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .pptx-p {
+      margin: 0;
+      padding: 0;
+      white-space: pre-wrap;
+    }
+    .pptx-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .pptx-table td, .pptx-table th {
+      overflow: hidden;
+      word-break: break-word;
+      vertical-align: middle;
+      box-sizing: border-box;
+    }
+
+    /* ===== Modals ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      background: var(--surface);
+      border-radius: 12px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal.wide { max-width: 820px; }
+    .modal-header {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      font-size: 13px;
+    }
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .field input, .field select, .field textarea {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fff;
+    }
+    .field input:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+    .info-box {
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .info-box.warn {
+      background: var(--warn-soft);
+      border-color: #fde68a;
+      color: #92400e;
+    }
+    .code-editor {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      min-height: 300px;
+      resize: vertical;
+      background: #0f172a !important;
+      color: #e2e8f0 !important;
+      border-color: #334155 !important;
+    }
+
+    /* ===== Toasts ===== */
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 200;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      min-width: 240px;
+      max-width: 390px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12.5px;
+      line-height: 1.45;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+      border-left: 4px solid var(--primary);
+      animation: toastIn 0.18s ease-out;
+    }
+    .toast.success { border-left-color: #10b981; }
+    .toast.warn { border-left-color: #f59e0b; }
+    .toast.error { border-left-color: #ef4444; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Fullscreen presentation tweak */
+    .viewer-panel:fullscreen .viewer-toolbar { opacity: 0.92; }
+    .viewer-panel:fullscreen .thumb-strip { display: none !important; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .workspace { flex-direction: column; overflow-y: auto; }
+      .sidebar {
+        width: 100%;
+        max-width: none;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        max-height: 46vh;
+      }
+      .viewer-panel { min-height: 54vh; }
+      .viewer-file-name { max-width: 160px; }
+      .field-row { grid-template-columns: 1fr; }
+    }
+
+    /* Utility scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.65); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== Top Bar ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">PPT</div>
+      <div style="min-width:0;">
+        <div class="brand-title">HTML → PPTX 변환기 &amp; GitHub 뷰어</div>
+        <div class="brand-sub">
+          <a id="repoHeaderLink" href="https://github.com/ybcho/lecture/tree/main/data" target="_blank" rel="noopener">github.com/ybcho/lecture/data</a>
+          <span>·</span>
+          <span>자동 버전 관리 (1, 2, 3…)</span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="ghStatusPill" class="status-pill warn" title="GitHub API 연결 상태">
+        <span class="status-dot"></span>
+        <span id="ghStatusText">GitHub 확인 중…</span>
+      </span>
+      <button class="btn btn-sm" id="btnPasteHtml" title="HTML 코드를 직접 붙여넣어 변환">HTML 붙여넣기</button>
+      <button class="btn btn-sm" id="btnSettings" title="GitHub 저장소 및 토큰 설정">⚙ GitHub 설정</button>
+    </div>
+  </header>
+
+  <!-- ===== Workspace ===== -->
+  <main class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <!-- Upload & Convert Section -->
+      <section class="sidebar-section">
+        <div class="section-header">
+          <div class="section-title">HTML 업로드 · PPTX 변환</div>
+          <button class="btn btn-ghost btn-sm" id="btnLoadSample" title="샘플 강의 HTML로 즉시 테스트">샘플 불러오기</button>
+        </div>
+
+        <input type="file" id="htmlFileInput" accept=".html,.htm,.pptx" hidden />
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div class="dropzone-main">HTML 파일을 드래그하거나 클릭하여 선택</div>
+          <div class="dropzone-sub">.html / .htm → PPTX 변환 · .pptx → 즉시 뷰어 열기</div>
+        </div>
+
+        <!-- Selected HTML Info & Version Preview -->
+        <div class="selected-html-bar" id="selectedHtmlBar">
+          <div class="selected-html-top">
+            <span class="selected-html-name" id="selectedHtmlName">file.html</span>
+            <button class="btn btn-ghost btn-sm" id="btnClearHtml" style="height:22px;padding:0 5px;">✕</button>
+          </div>
+          <div class="version-preview" id="versionPreview"></div>
+        </div>
+
+        <!-- Conversion Options Toggle -->
+        <button type="button" class="options-toggle" id="btnToggleOptions">
+          <span>변환 옵션 · 버전 규칙 · 테마</span>
+          <span id="optionsArrow">▾</span>
+        </button>
+        <div class="options-grid" id="optionsGrid">
+          <div class="opt-row">
+            <label for="optMode">변환 방식</label>
+            <select id="optMode">
+              <option value="native">편집 가능 (Native PPTX)</option>
+              <option value="snapshot">디자인 유지 (HTML 스냅샷)</option>
+            </select>
+          </div>
+          <div class="opt-row">
+            <label for="optSplit">슬라이드 분할</label>
+            <select id="optSplit">
+              <option value="auto">자동 감지 (section / .slide / 제목)</option>
+              <option value="section">&lt;section&gt; / .slide 태그 단위</option>
+              <option value="heading">&lt;h1&gt; / &lt;h2&gt; 제목 단위</option>
+              <option value="single">단일 슬라이드</option>
+            </select>
+          </div>
+          <div class="opt-row">
+            <label for="optTheme">PPT 테마</label>
+            <select id="optTheme">
+              <option value="modern">모던 블루</option>
+              <option value="clean">클린 화이트</option>
+              <option value="navy">클래식 네이비</option>
+              <option value="forest">포레스트 그린</option>
+              <option value="dark">다크 테크</option>
+            </select>
+          </div>
+          <div class="opt-row">
+            <label for="optVerPattern">버전명 규칙</label>
+            <select id="optVerPattern">
+              <option value="underscore">name.pptx → name_1, _2, _3</option>
+              <option value="direct">name.pptx → name1, name2, name3</option>
+            </select>
+          </div>
+          <label class="opt-check">
+            <input type="checkbox" id="optAutoGithub" checked />
+            변환 완료 시 GitHub data 폴더에 자동 저장 (토큰 설정 시)
+          </label>
+          <label class="opt-check">
+            <input type="checkbox" id="optAutoDownload" />
+            변환 완료 시 PC로도 즉시 다운로드
+          </label>
+        </div>
+
+        <div class="convert-actions">
+          <button class="btn btn-primary" id="btnConvert" disabled>PPTX 변환 및 저장</button>
+          <button class="btn" id="btnEditSelectedHtml" disabled title="선택된 HTML 소스 수정">수정</button>
+        </div>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-text" id="progressText">준비 중…</div>
+        </div>
+      </section>
+
+      <!-- Directory Explorer -->
+      <section class="dir-panel">
+        <div class="dir-header">
+          <div class="dir-path-row">
+            <div class="dir-path" id="dirPathLabel" title="현재 디렉토리">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="#f59e0b" stroke="#b45309" stroke-width="1.6"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span id="dirPathText">ybcho/lecture/data</span>
+            </div>
+            <div style="display:flex;gap:3px;">
+              <button class="btn btn-ghost btn-icon" id="btnGroupToggle" title="그룹 보기 / 목록 보기 전환">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              </button>
+              <button class="btn btn-ghost btn-icon" id="btnRefreshDir" title="GitHub 디렉토리 새로고침">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="dir-search-row">
+            <input type="text" class="dir-search" id="dirSearch" placeholder="파일명 검색…" />
+            <select id="dirSort" style="height:30px;border:1px solid var(--border-strong);border-radius:6px;font-size:11.5px;padding:0 5px;background:#fff;">
+              <option value="group">그룹순</option>
+              <option value="name">이름순</option>
+              <option value="recent">최신순</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="dir-list" id="dirList">
+          <div class="dir-empty">디렉토리를 불러오는 중입니다…</div>
+        </div>
+
+        <div class="dir-footer">
+          <span id="dirCountText">파일 0개</span>
+          <span id="dirSourceNote">GitHub + 로컬 캐시</span>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right PPTX Viewer -->
+    <section class="viewer-panel" id="viewerPanel">
+      <div class="viewer-toolbar">
+        <div class="viewer-file-info">
+          <span class="viewer-file-name" id="viewerFileName">선택된 PPTX 파일 없음</span>
+          <span class="viewer-meta-pill" id="viewerFileMeta" style="display:none;"></span>
+        </div>
+        <div class="viewer-controls">
+          <button class="v-btn" id="btnPrevSlide" disabled title="이전 슬라이드 (←)">◀</button>
+          <input type="number" min="1" value="1" class="slide-counter-input" id="slideNumInput" disabled />
+          <span class="slide-counter-total" id="slideTotalText">/ 0</span>
+          <button class="v-btn" id="btnNextSlide" disabled title="다음 슬라이드 (→)">▶</button>
+
+          <button class="v-btn" id="btnZoomOut" disabled title="축소">－</button>
+          <button class="v-btn" id="btnZoomFit" disabled title="화면에 맞추기">맞춤</button>
+          <button class="v-btn" id="btnZoomIn" disabled title="확대">＋</button>
+
+          <button class="v-btn" id="btnToggleNotes" disabled title="발표자 노트 보기">노트</button>
+          <button class="v-btn" id="btnReviseFile" disabled title="HTML 편집 후 새 수정버전(1, 2, 3) 생성">수정버전 +1</button>
+          <button class="v-btn" id="btnToggleOffice" disabled title="공개 GitHub 파일용 MS Office 온라인 뷰어 전환">Office 뷰어</button>
+          <button class="v-btn" id="btnPushCurrent" style="display:none;background:#059669;border-color:#059669;color:#fff;" title="로컬 파일을 GitHub data 폴더로 저장">GitHub 저장</button>
+          <button class="v-btn" id="btnDownloadCurrent" disabled title="현재 PPTX 다운로드">⬇ 다운로드</button>
+          <button class="v-btn" id="btnFullscreen" disabled title="전체화면 발표">⛶</button>
+        </div>
+      </div>
+
+      <div class="viewer-stage" id="viewerStage">
+        <!-- Floating arrows -->
+        <button class="stage-nav prev" id="stagePrev" title="이전 슬라이드">‹</button>
+        <button class="stage-nav next" id="stageNext" title="다음 슬라이드">›</button>
+
+        <!-- Empty state -->
+        <div class="viewer-empty" id="viewerEmpty">
+          <div class="viewer-empty-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <h2>HTML → PPTX 변환 및 실시간 뷰어</h2>
+          <p>왼쪽 디렉토리에서 PPTX 파일을 선택하거나, 새 HTML 파일을 업로드하여 PPTX로 변환하세요.</p>
+          <div class="viewer-empty-steps">
+            1. <strong>HTML 파일 업로드</strong> → 자동 변환 (<code>파일명.pptx</code>)<br />
+            2. 동일 파일 수정·재변환 시 <strong>번호 자동 부여</strong> (<code>_1</code>, <code>_2</code>, <code>_3</code>…)<br />
+            3. <strong>GitHub 설정</strong>에서 토큰 입력 시 <code>ybcho/lecture/data</code>에 직접 저장<br />
+            4. 왼쪽 목록의 PPTX 클릭 시 오른쪽에 <strong>브라우저 내장 뷰어</strong>가 즉시 표시
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnEmptySample">샘플 HTML 변환해보기</button>
+            <button class="btn" id="btnEmptySettings" style="background:#1e293b;color:#f8fafc;border-color:#475569;">GitHub 토큰 설정</button>
+          </div>
+        </div>
+
+        <!-- Built-in OOXML Slide Stage -->
+        <div class="stage-frame" id="stageFrame" style="display:none;"></div>
+
+        <!-- Optional MS Office Online Viewer (for public GitHub URLs) -->
+        <div class="office-iframe-wrap" id="officeWrap">
+          <div class="office-banner">
+            <span>MS Office Online 뷰어 (공개 GitHub 저장소 파일 전용)</span>
+            <button class="v-btn" id="btnBackToNativeViewer" style="height:24px;font-size:11px;">내장 뷰어로 돌아가기</button>
+          </div>
+          <iframe id="officeIframe" title="MS Office Online PPTX Viewer"></iframe>
+        </div>
+      </div>
+
+      <!-- Speaker Notes -->
+      <div class="notes-bar" id="notesBar">
+        <div class="notes-label">발표자 노트</div>
+        <div id="notesText"></div>
+      </div>
+
+      <!-- Thumbnail Strip -->
+      <div class="thumb-strip" id="thumbStrip"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ===== Modal: GitHub Settings ===== -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>GitHub 저장소 및 인증 설정</h3>
+      <button class="btn btn-ghost btn-icon" data-close="settingsModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-box">
+        브라우저에서 <strong>GitHub <code>data</code> 폴더로 PPTX 파일을 직접 저장(커밋)</strong>하려면 GitHub Personal Access Token (PAT)이 필요합니다.<br />
+        • <strong>Fine-grained PAT 권장:</strong> 대상 저장소 <code>ybcho/lecture</code> 선택 → Repository permissions → <code>Contents: Read and write</code><br />
+        • 토큰은 서버로 전송되지 않으며, 오직 GitHub 공식 API(<code>api.github.com</code>) 호출에만 사용됩니다.
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="cfgOwner">Owner (사용자/조직)</label>
+          <input type="text" id="cfgOwner" value="ybcho" />
+        </div>
+        <div class="field">
+          <label for="cfgRepo">Repository (저장소)</label>
+          <input type="text" id="cfgRepo" value="lecture" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="cfgPath">저장 폴더 경로</label>
+          <input type="text" id="cfgPath" value="data" placeholder="예: data 또는 lecture/data" />
+        </div>
+        <div class="field">
+          <label for="cfgBranch">Branch (비워두면 자동 감지)</label>
+          <input type="text" id="cfgBranch" placeholder="예: main 또는 master" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="cfgToken">GitHub Personal Access Token (PAT)</label>
+        <input type="password" id="cfgToken" placeholder="github_pat_... 또는 ghp_..." autocomplete="off" />
+        <div class="field-hint">
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:500;">
+            <input type="checkbox" id="cfgSaveToken" />
+            이 브라우저(localStorage)에 토큰 기억하기 (공용 PC에서는 체크 해제 권장)
+          </label>
+        </div>
+      </div>
+      <div id="cfgTestResult" class="info-box" style="display:none;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="btnClearToken" style="margin-right:auto;">토큰 삭제</button>
+      <button class="btn" id="btnTestGithub">연결 테스트</button>
+      <button class="btn" data-close="settingsModal">취소</button>
+      <button class="btn btn-primary" id="btnSaveSettings">저장 및 적용</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: HTML Source Editor / Paste ===== -->
+<div class="modal-backdrop" id="editorModal">
+  <div class="modal wide">
+    <div class="modal-header">
+      <h3 id="editorModalTitle">HTML 코드 편집 / 수정버전 생성</h3>
+      <button class="btn btn-ghost btn-icon" data-close="editorModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div class="field">
+          <label for="editorFileName">HTML 기준 파일명</label>
+          <input type="text" id="editorFileName" placeholder="예: lecture01.html" />
+        </div>
+        <div class="field">
+          <label>생성될 PPTX 파일명 미리보기</label>
+          <div id="editorVersionPreview" style="height:36px;display:flex;align-items:center;padding:0 10px;border-radius:7px;background:var(--primary-soft);border:1px solid #bfdbfe;font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--primary);">
+            lecture01.pptx
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="editorTextarea">HTML 내용 (&lt;section class="slide"&gt; 또는 &lt;h1&gt;/&lt;h2&gt; 단위로 슬라이드 자동 분할)</label>
+        <textarea id="editorTextarea" class="code-editor" spellcheck="false"></textarea>
+      </div>
+      <div class="field-hint">
+        • <code>&lt;aside class="notes"&gt;발표자 노트&lt;/aside&gt;</code> 태그를 넣으면 슬라이드 노트로 자동 등록됩니다.<br />
+        • 수정 후 <strong>PPTX 변환 및 새 버전 저장</strong>을 누르면 기존 파일이 유지되고 <code>_1</code>, <code>_2</code>, <code>_3</code> 번호가 자동으로 붙어 저장됩니다.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" data-close="editorModal">닫기</button>
+      <button class="btn" id="btnApplyEditorOnly">변환 대기열에만 반영</button>
+      <button class="btn btn-primary" id="btnConvertFromEditor">PPTX 변환 및 새 버전 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Toast Container ===== -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. Constants, Themes & Sample HTML
+  // =========================================================================
+  const SETTINGS_KEY = 'html2pptx_gh_settings_v1';
+  const TOKEN_KEY = 'html2pptx_gh_token_v1';
+  const OPTS_KEY = 'html2pptx_opts_v1';
+  const DB_NAME = 'html2pptx_workspace_db';
+  const DB_STORE = 'files';
+
+  const DEFAULT_SETTINGS = {
+    owner: 'ybcho',
+    repo: 'lecture',
+    path: 'data',
+    branch: ''
+  };
+
+  const THEMES = {
+    modern: {
+      name: '모던 블루',
+      bg: 'FFFFFF', coverBg: '0F172A', coverText: 'FFFFFF', coverSub: '93C5FD',
+      accent: '2563EB', accentSoft: 'EFF6FF', titleColor: '0F172A', bodyColor: '334155',
+      muted: '64748B', border: 'CBD5E1', codeBg: '0F172A', codeText: 'E2E8F0',
+      tblHeadBg: '1E3A8A', tblHeadText: 'FFFFFF', tblAltBg: 'F1F5F9', quoteBg: 'EFF6FF'
+    },
+    clean: {
+      name: '클린 화이트',
+      bg: 'FFFFFF', coverBg: 'F8FAFC', coverText: '0F172A', coverSub: '475569',
+      accent: '334155', accentSoft: 'F1F5F9', titleColor: '0F172A', bodyColor: '334155',
+      muted: '64748B', border: 'CBD5E1', codeBg: '1E293B', codeText: 'F1F5F9',
+      tblHeadBg: '334155', tblHeadText: 'FFFFFF', tblAltBg: 'F8FAFC', quoteBg: 'F1F5F9'
+    },
+    navy: {
+      name: '클래식 네이비',
+      bg: 'FFFFFF', coverBg: '172554', coverText: 'FFFFFF', coverSub: 'BFDBFE',
+      accent: '1E40AF', accentSoft: 'EFF6FF', titleColor: '172554', bodyColor: '1E293B',
+      muted: '64748B', border: 'CBD5E1', codeBg: '172554', codeText: 'E0F2FE',
+      tblHeadBg: '172554', tblHeadText: 'FFFFFF', tblAltBg: 'EFF6FF', quoteBg: 'F8FAFC'
+    },
+    forest: {
+      name: '포레스트 그린',
+      bg: 'FFFFFF', coverBg: '064E3B', coverText: 'FFFFFF', coverSub: 'A7F3D0',
+      accent: '059669', accentSoft: 'ECFDF5', titleColor: '064E3B', bodyColor: '1F2937',
+      muted: '6B7280', border: 'D1D5DB', codeBg: '064E3B', codeText: 'ECFDF5',
+      tblHeadBg: '065F46', tblHeadText: 'FFFFFF', tblAltBg: 'ECFDF5', quoteBg: 'ECFDF5'
+    },
+    dark: {
+      name: '다크 테크',
+      bg: '0F172A', coverBg: '020617', coverText: 'F8FAFC', coverSub: '38BDF8',
+      accent: '38BDF8', accentSoft: '1E293B', titleColor: 'F8FAFC', bodyColor: 'CBD5E1',
+      muted: '94A3B8', border: '334155', codeBg: '020617', codeText: '7DD3FC',
+      tblHeadBg: '1E293B', tblHeadText: 'F8FAFC', tblAltBg: '162032', quoteBg: '1E293B'
+    }
+  };
+
+  const SAMPLE_HTML = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>웹 기반 HTML → PPTX 자동화 강의</title>
+  <style>
+    body { font-family: "Malgun Gothic", sans-serif; margin: 0; }
+    .slide {
+      width: 1280px; height: 720px; padding: 64px; box-sizing: border-box;
+      display: flex; flex-direction: column; justify-content: center;
+      background: #ffffff; color: #0f172a;
+    }
+    .slide.cover { background: #0f172a; color: #f8fafc; }
+    h1 { font-size: 48px; margin: 0 0 18px; }
+    h2 { font-size: 34px; color: #1e3a8a; margin: 0 0 22px; border-bottom: 3px solid #2563eb; padding-bottom: 10px; }
+    p { font-size: 20px; line-height: 1.6; }
+    ul { font-size: 20px; line-height: 1.8; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 18px; }
+    th { background: #1e3a8a; color: #fff; padding: 12px; text-align: left; }
+    td { border: 1px solid #cbd5e1; padding: 12px; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 18px; border-radius: 10px; font-size: 16px; }
+    blockquote { background: #eff6ff; border-left: 5px solid #2563eb; padding: 14px 20px; font-size: 19px; margin: 16px 0; }
+  </style>
+</head>
+<body>
+  <section class="slide cover">
+    <h1>HTML 기반 강의자료 자동화</h1>
+    <p>브라우저에서 HTML을 PPTX로 변환하고 GitHub 저장소에서 바로 관리하는 워크플로우</p>
+    <p>작성자: ybcho · 2026 Lecture Series</p>
+    <aside class="notes">첫 표지 슬라이드입니다. HTML로 작성한 강의안을 클릭 한 번으로 PPTX로 변환해 버전을 관리하는 흐름을 소개합니다.</aside>
+  </section>
+
+  <section class="slide">
+    <h2>1. 핵심 기능 요약</h2>
+    <ul>
+      <li><strong>원클릭 PPTX 변환:</strong> 편집 가능한 Native 모드와 디자인 유지 스냅샷 모드 지원</li>
+      <li><strong>자동 버전 번호 부여:</strong> 동일 파일 수정 시 <code>_1</code>, <code>_2</code>, <code>_3</code> 번호 자동 증가</li>
+      <li><strong>GitHub 직접 연동:</strong> <code>ybcho/lecture/data</code> 폴더로 즉시 커밋 및 목록 동기화</li>
+      <li><strong>내장 PPTX 뷰어:</strong> 외부 서버 없이 브라우저에서 즉시 슬라이드 미리보기</li>
+    </ul>
+    <blockquote>동일 파일명으로 다시 업로드하거나 수정버전 버튼을 누르면 기존 파일을 덮어쓰지 않고 안전하게 이력이 누적됩니다.</blockquote>
+    <aside class="notes">강조 포인트: GitHub 저장소 내 이전 버전 파일이 손실되지 않도록 항상 다음 번호를 계산해 저장합니다.</aside>
+  </section>
+
+  <section class="slide">
+    <h2>2. 변환 모드 비교</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>구분</th>
+          <th>편집 가능 (Native)</th>
+          <th>디자인 유지 (스냅샷)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>텍스트 수정</td>
+          <td>PowerPoint에서 직접 편집 가능</td>
+          <td>이미지 기반 (편집 제한)</td>
+        </tr>
+        <tr>
+          <td>CSS / 레이아웃 재현</td>
+          <td>표준 제목·본문·표·코드 테마 변환</td>
+          <td>원본 CSS 레이아웃 그대로 유지</td>
+        </tr>
+        <tr>
+          <td>권장 용도</td>
+          <td>강의안 작성 및 지속적 버전 수정</td>
+          <td>디자인 완성형 웹 슬라이드 발표</td>
+        </tr>
+      </tbody>
+    </table>
+    <aside class="notes">편집 가능성이 우선이면 Native 모드를, 웹 페이지 CSS 비주얼 유지가 중요하면 스냅샷 모드를 선택하세요.</aside>
+  </section>
+
+  <section class="slide">
+    <h2>3. 자동 버전 파일명 계산 로직</h2>
+    <pre><code>function getNextVersionFilename(baseName, existingNames) {
+  const target = baseName + ".pptx";
+  if (!existingNames.includes(target)) return target;
+  let maxVer = 0;
+  for (const name of existingNames) {
+    const match = name.match(new RegExp("^" + baseName + "_(\\\\d+)\\\\.pptx$"));
+    if (match) maxVer = Math.max(maxVer, Number(match[1]));
+  }
+  return baseName + "_" + (maxVer + 1) + ".pptx";
+}</code></pre>
+    <p>기존 파일이 <strong>lecture.pptx, lecture_1.pptx</strong>라면 다음 파일명은 자동으로 <strong>lecture_2.pptx</strong>가 됩니다.</p>
+    <aside class="notes">이 슬라이드는 코드 블록이 PowerPoint에서 다크 카드와 고정폭 글꼴로 깔끔하게 렌더링되는지 보여줍니다.</aside>
+  </section>
+</body>
+</html>`;
+
+  // =========================================================================
+  // 2. App State
+  // =========================================================================
+  const state = {
+    settings: { ...DEFAULT_SETTINGS },
+    token: '',
+    saveToken: false,
+    resolvedBranch: 'main',
+    repoAccessible: false,
+    repoWritable: false,
+    opts: {
+      mode: 'native',
+      split: 'auto',
+      theme: 'modern',
+      verPattern: 'underscore',
+      autoGithub: true,
+      autoDownload: false
+    },
+    githubFiles: [],   // { name, path, size, sha, download_url, html_url, source: 'github' }
+    localFiles: [],    // { name, size, updatedAt, sourceHtml, baseName, source: 'local' } (blob in IDB)
+    mergedFiles: [],   // Combined directory list
+    selectedFile: null,// Entry object currently viewed
+    pendingHtml: null, // { name, baseName, content }
+    viewer: {
+      slides: [],
+      slideWidthEmu: 9144000,
+      slideHeightEmu: 5143500,
+      currentIndex: 0,
+      zoom: 1,         // multiplier over fit scale
+      fitMode: true,
+      objectUrls: [],
+      showNotes: false,
+      officeMode: false,
+      currentBuffer: null
+    },
+    dirSort: 'group',
+    dirSearch: ''
+  };
+
+  // =========================================================================
+  // 3. DOM Helpers
+  // =========================================================================
+  const $ = (id) => document.getElementById(id);
+
+  function toast(msg, type = 'info', duration = 3800) {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    $('toastWrap').appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s';
+      setTimeout(() => el.remove(), 260);
+    }, duration);
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes && bytes !== 0) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function formatTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    if (isNaN(d)) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function sanitizeBaseName(filename) {
+    let base = (filename || 'presentation').trim();
+    base = base.replace(/\.(html?|pptx)$/i, '');
+    base = base.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/\s+/g, ' ').trim();
+    base = base.replace(/^\.+|\.+$/g, '');
+    return base || 'presentation';
+  }
+
+  function normalizePath(p) {
+    return (p || '').trim().replace(/^\/+|\/+$/g, '').replace(/\/{2,}/g, '/');
+  }
+
+  function encodeGitHubPath(p) {
+    return normalizePath(p).split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  }
+
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const chunkSize = 0x8000;
+    const chunks = [];
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+    }
+    return btoa(chunks.join(''));
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      a.remove();
+      URL.revokeObjectURL(url);
+    }, 300);
+  }
+
+  function setProgress(show, pct = 0, text = '') {
+    $('progressWrap').classList.toggle('show', show);
+    $('progressFill').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    $('progressText').textContent = text;
+  }
+
+  // =========================================================================
+  // 4. IndexedDB (Local Cache & Source HTML History)
+  // =========================================================================
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) {
+          db.createObjectStore(DB_STORE, { keyPath: 'name' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbPutFile(record) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function idbGetFile(name) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readonly');
+      const req = tx.objectStore(DB_STORE).get(name);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbDeleteFile(name) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).delete(name);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function idbListMeta() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readonly');
+      const req = tx.objectStore(DB_STORE).getAll();
+      req.onsuccess = () => {
+        const list = (req.result || []).map((r) => ({
+          name: r.name,
+          baseName: r.baseName || parseBaseAndVersion(r.name).base,
+          size: r.size || (r.blob ? r.blob.size : 0),
+          updatedAt: r.updatedAt || Date.now(),
+          hasSourceHtml: !!r.sourceHtml,
+          syncedToGh: !!r.syncedToGh,
+          repoKey: r.repoKey || ''
+        }));
+        resolve(list);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function currentRepoKey() {
+    return `${state.settings.owner}/${state.settings.repo}/${normalizePath(state.settings.path)}`;
+  }
+
+  // =========================================================================
+  // 5. Versioning Logic (filename.pptx -> filename_1.pptx, _2, _3...)
+  // =========================================================================
+  function parseBaseAndVersion(filename) {
+    const stem = filename.replace(/\.pptx$/i, '');
+    // Match trailing _N or direct N when unambiguous
+    const mUnder = stem.match(/^(.*?)_(\d+)$/);
+    if (mUnder && mUnder[1]) {
+      return { base: mUnder[1], version: parseInt(mUnder[2], 10), style: 'underscore' };
+    }
+    // Check if there is a base file matching without trailing digits (handled better in grouping)
+    return { base: stem, version: 0, style: 'none' };
+  }
+
+  function buildVersionGroups(files) {
+    const allStems = new Set(files.map((f) => f.name.replace(/\.pptx$/i, '')));
+    return files.map((f) => {
+      const stem = f.name.replace(/\.pptx$/i, '');
+      const mUnder = stem.match(/^(.*?)_(\d+)$/);
+      if (mUnder && mUnder[1]) {
+        return { ...f, groupBase: mUnder[1], versionNum: parseInt(mUnder[2], 10) };
+      }
+      const mDirect = stem.match(/^(.*?)(\d+)$/);
+      if (mDirect && mDirect[1] && allStems.has(mDirect[1])) {
+        return { ...f, groupBase: mDirect[1], versionNum: parseInt(mDirect[2], 10) };
+      }
+      return { ...f, groupBase: stem, versionNum: 0 };
+    });
+  }
+
+  function getNextPptxFilename(rawBaseName) {
+    const base = sanitizeBaseName(rawBaseName);
+    const sep = state.opts.verPattern === 'direct' ? '' : '_';
+    const existingNames = new Set(state.mergedFiles.map((f) => f.name.toLowerCase()));
+    const firstCandidate = `${base}.pptx`;
+
+    // Always inspect all matching versions case-insensitively
+    const reBoth = new RegExp(`^${escapeRegex(base)}(?:_(\\d+)|(\\d+))\\.pptx$`, 'i');
+    let hasBase = existingNames.has(firstCandidate.toLowerCase());
+    let maxVer = 0;
+
+    for (const f of state.mergedFiles) {
+      const m = f.name.match(reBoth);
+      if (m) {
+        const v = parseInt(m[1] || m[2], 10);
+        if (!Number.isNaN(v) && v > maxVer) maxVer = v;
+      }
+    }
+
+    if (!hasBase && maxVer === 0) {
+      return { filename: firstCandidate, versionNum: 0, existsCount: 0, base };
+    }
+
+    let nextVer = maxVer + 1;
+    let candidate = `${base}${sep}${nextVer}.pptx`;
+    while (existingNames.has(candidate.toLowerCase())) {
+      nextVer += 1;
+      candidate = `${base}${sep}${nextVer}.pptx`;
+    }
+    const existsCount = (hasBase ? 1 : 0) + state.mergedFiles.filter((f) => reBoth.test(f.name)).length;
+    return { filename: candidate, versionNum: nextVer, existsCount, base };
+  }
+
+  function updatePendingVersionPreview() {
+    const bar = $('selectedHtmlBar');
+    if (!state.pendingHtml) {
+      bar.classList.remove('show');
+      $('btnConvert').disabled = true;
+      $('btnEditSelectedHtml').disabled = true;
+      return;
+    }
+    bar.classList.add('show');
+    $('selectedHtmlName').textContent = state.pendingHtml.name;
+    const info = getNextPptxFilename(state.pendingHtml.baseName);
+    const verLabel = info.versionNum === 0
+      ? '최초 버전 생성'
+      : `수정 버전 #${info.versionNum} (기존 ${info.existsCount}개 존재)`;
+    $('versionPreview').innerHTML = `<span>저장명:</span> <code>${escapeHtml(info.filename)}</code> <span>· ${verLabel}</span>`;
+    $('btnConvert').disabled = false;
+    $('btnEditSelectedHtml').disabled = false;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  // =========================================================================
+  // 6. Settings Persistence & GitHub REST API
+  // =========================================================================
+  function loadPersistedConfig() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+      if (saved && saved.owner && saved.repo) {
+        state.settings = {
+          owner: saved.owner.trim(),
+          repo: saved.repo.trim(),
+          path: normalizePath(saved.path || 'data'),
+          branch: (saved.branch || '').trim()
+        };
+      }
+      const savedOpts = JSON.parse(localStorage.getItem(OPTS_KEY) || 'null');
+      if (savedOpts) state.opts = { ...state.opts, ...savedOpts };
+
+      const tok = localStorage.getItem(TOKEN_KEY);
+      if (tok) {
+        state.token = tok;
+        state.saveToken = true;
+      }
+    } catch (_) {}
+
+    // Apply options to UI
+    $('optMode').value = state.opts.mode;
+    $('optSplit').value = state.opts.split;
+    $('optTheme').value = state.opts.theme;
+    $('optVerPattern').value = state.opts.verPattern;
+    $('optAutoGithub').checked = !!state.opts.autoGithub;
+    $('optAutoDownload').checked = !!state.opts.autoDownload;
+    updateRepoLinksUI();
+  }
+
+  function saveOpts() {
+    state.opts = {
+      mode: $('optMode').value,
+      split: $('optSplit').value,
+      theme: $('optTheme').value,
+      verPattern: $('optVerPattern').value,
+      autoGithub: $('optAutoGithub').checked,
+      autoDownload: $('optAutoDownload').checked
+    };
+    try { localStorage.setItem(OPTS_KEY, JSON.stringify(state.opts)); } catch (_) {}
+    updatePendingVersionPreview();
+  }
+
+  function updateRepoLinksUI() {
+    const p = normalizePath(state.settings.path);
+    const branch = state.settings.branch || state.resolvedBranch || 'main';
+    const display = `${state.settings.owner}/${state.settings.repo}${p ? '/' + p : ''}`;
+    $('dirPathText').textContent = display;
+    const link = $('repoHeaderLink');
+    link.textContent = `github.com/${display}`;
+    link.href = `https://github.com/${state.settings.owner}/${state.settings.repo}/tree/${encodeURIComponent(branch)}${p ? '/' + encodeGitHubPath(p) : ''}`;
+  }
+
+  function ghHeaders(extra = {}) {
+    const h = {
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...extra
+    };
+    if (state.token) {
+      h['Authorization'] = `Bearer ${state.token}`;
+    }
+    return h;
+  }
+
+  function updateStatusPill(kind, text) {
+    const pill = $('ghStatusPill');
+    pill.className = `status-pill ${kind}`;
+    $('ghStatusText').textContent = text;
+  }
+
+  async function refreshDirectory({ silent = false } = {}) {
+    updateRepoLinksUI();
+    await loadLocalMeta();
+
+    const { owner, repo, path } = state.settings;
+    const cleanPath = normalizePath(path);
+    updateStatusPill('warn', 'GitHub 조회 중…');
+
+    try {
+      // 1. Check repo metadata & default branch
+      const repoRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+        headers: ghHeaders(),
+        cache: 'no-store'
+      });
+
+      if (repoRes.status === 404) {
+        state.repoAccessible = false;
+        state.repoWritable = false;
+        state.githubFiles = [];
+        updateStatusPill('err', state.token ? '저장소 없음/권한 확인' : '로컬 모드 (저장소 비공개/미존재)');
+        mergeAndRenderFiles();
+        if (!silent) toast(`GitHub 저장소(${owner}/${repo})를 찾을 수 없거나 비공개입니다. 로컬 모드로 동작합니다.`, 'warn');
+        return;
+      }
+      if (repoRes.status === 401) {
+        state.repoAccessible = false;
+        state.repoWritable = false;
+        state.githubFiles = [];
+        updateStatusPill('err', '토큰 인증 실패');
+        mergeAndRenderFiles();
+        if (!silent) toast('GitHub 토큰 인증에 실패했습니다. 설정을 확인하세요.', 'error');
+        return;
+      }
+      if (repoRes.status === 403) {
+        const remaining = repoRes.headers.get('X-RateLimit-Remaining');
+        updateStatusPill('warn', remaining === '0' ? 'API 한도 초과 (로컬 모드)' : '접근 제한');
+        state.githubFiles = [];
+        mergeAndRenderFiles();
+        if (!silent) toast('GitHub API 요청 한도에 도달했습니다. 토큰을 등록하면 한도가 크게 늘어납니다.', 'warn');
+        return;
+      }
+      if (!repoRes.ok) {
+        throw new Error(`HTTP ${repoRes.status}`);
+      }
+
+      const repoData = await repoRes.json();
+      state.resolvedBranch = state.settings.branch || repoData.default_branch || 'main';
+      state.repoAccessible = true;
+      state.repoWritable = !!(state.token && repoData.permissions && repoData.permissions.push);
+      // Fine-grained PAT sometimes omits permissions.push even when Contents:write is granted
+      const canTryWrite = !!state.token;
+      updateRepoLinksUI();
+
+      // 2. List folder contents
+      const encodedDir = encodeGitHubPath(cleanPath);
+      const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedDir}?ref=${encodeURIComponent(state.resolvedBranch)}`;
+      const listRes = await fetch(url, { headers: ghHeaders(), cache: 'no-store' });
+
+      if (listRes.status === 404) {
+        // Folder doesn't exist yet; GitHub auto-creates on first PUT
+        state.githubFiles = [];
+        updateStatusPill(canTryWrite ? 'ok' : 'warn', canTryWrite ? '연결됨 (폴더 자동생성 예정)' : '읽기 전용 (data 폴더 없음)');
+      } else if (!listRes.ok) {
+        throw new Error(`폴더 조회 오류 HTTP ${listRes.status}`);
+      } else {
+        const items = await listRes.json();
+        const arr = Array.isArray(items) ? items : [items];
+        state.githubFiles = arr
+          .filter((it) => it.type === 'file' && /\.pptx$/i.test(it.name))
+          .map((it) => ({
+            name: it.name,
+            path: it.path,
+            size: it.size || 0,
+            sha: it.sha,
+            download_url: it.download_url,
+            html_url: it.html_url,
+            source: 'github'
+          }));
+        updateStatusPill(
+          canTryWrite ? 'ok' : 'warn',
+          canTryWrite ? `연결됨 (${state.resolvedBranch})` : '읽기 전용 (토큰 미설정)'
+        );
+      }
+
+      if (!silent) toast(`디렉토리 동기화 완료 (${state.githubFiles.length}개 PPTX)`, 'success', 2500);
+    } catch (err) {
+      state.repoAccessible = false;
+      updateStatusPill('warn', '오프라인 / 로컬 모드');
+      if (!silent) toast(`GitHub 조회 실패 (${err.message}). 로컬 캐시만 표시합니다.`, 'warn');
+    }
+
+    mergeAndRenderFiles();
+  }
+
+  async function loadLocalMeta() {
+    try {
+      const list = await idbListMeta();
+      const key = currentRepoKey();
+      state.localFiles = list.filter((x) => !x.repoKey || x.repoKey === key);
+    } catch (_) {
+      state.localFiles = [];
+    }
+  }
+
+  function mergeAndRenderFiles() {
+    const map = new Map();
+    for (const gh of state.githubFiles) {
+      map.set(gh.name.toLowerCase(), {
+        ...gh,
+        inGithub: true,
+        inLocal: false,
+        hasSourceHtml: false,
+        updatedAt: 0
+      });
+    }
+    for (const loc of state.localFiles) {
+      const k = loc.name.toLowerCase();
+      if (map.has(k)) {
+        const existing = map.get(k);
+        existing.inLocal = true;
+        existing.hasSourceHtml = loc.hasSourceHtml;
+        existing.updatedAt = loc.updatedAt || existing.updatedAt;
+      } else {
+        map.set(k, {
+          name: loc.name,
+          path: normalizePath(`${state.settings.path}/${loc.name}`),
+          size: loc.size,
+          sha: null,
+          download_url: null,
+          html_url: null,
+          inGithub: false,
+          inLocal: true,
+          hasSourceHtml: loc.hasSourceHtml,
+          updatedAt: loc.updatedAt || 0
+        });
+      }
+    }
+
+    state.mergedFiles = buildVersionGroups(Array.from(map.values()));
+    renderDirectoryList();
+    updatePendingVersionPreview();
+  }
+
+  async function uploadPptxToGitHub(filename, arrayBuffer, commitMsg) {
+    if (!state.token) {
+      throw new Error('GitHub Personal Access Token이 설정되지 않았습니다.');
+    }
+    const { owner, repo, path } = state.settings;
+    const branch = state.settings.branch || state.resolvedBranch || 'main';
+    const fullPath = normalizePath(`${path}/${filename}`);
+    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeGitHubPath(fullPath)}`;
+
+    // Check if file exists to get sha (avoid 422)
+    let existingSha = null;
+    try {
+      const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, {
+        headers: ghHeaders(),
+        cache: 'no-store'
+      });
+      if (checkRes.ok) {
+        const checkData = await checkRes.json();
+        existingSha = checkData.sha || null;
+      }
+    } catch (_) {}
+
+    const payload = {
+      message: commitMsg || `Add/Update ${filename} via HTML→PPTX converter`,
+      content: arrayBufferToBase64(arrayBuffer),
+      branch
+    };
+    if (existingSha) payload.sha = existingSha;
+
+    const putRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: ghHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload)
+    });
+
+    if (!putRes.ok) {
+      let detail = `HTTP ${putRes.status}`;
+      try {
+        const errJson = await putRes.json();
+        if (errJson.message) detail += `: ${errJson.message}`;
+      } catch (_) {}
+      throw new Error(detail);
+    }
+
+    return await putRes.json();
+  }
+
+  async function fetchGitHubFileBuffer(entry) {
+    const { owner, repo } = state.settings;
+    // Prefer Git Blob API with raw accept header (supports private repos + up to 100MB + reliable CORS)
+    if (entry.sha) {
+      const blobUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs/${encodeURIComponent(entry.sha)}`;
+      const res = await fetch(blobUrl, {
+        headers: ghHeaders({ 'Accept': 'application/vnd.github.raw' })
+      });
+      if (res.ok) {
+        return await res.arrayBuffer();
+      }
+      // Fallback to JSON base64 blob response
+      const resJson = await fetch(blobUrl, { headers: ghHeaders() });
+      if (resJson.ok) {
+        const data = await resJson.json();
+        if (data.content && data.encoding === 'base64') {
+          const clean = data.content.replace(/\s+/g, '');
+          const bin = atob(clean);
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          return arr.buffer;
+        }
+      }
+    }
+    if (entry.download_url) {
+      const r = await fetch(entry.download_url);
+      if (r.ok) return await r.arrayBuffer();
+    }
+    throw new Error('GitHub에서 PPTX 파일을 내려받지 못했습니다.');
+  }
+
+  async function deleteGitHubFile(entry) {
+    const { owner, repo } = state.settings;
+    const branch = state.settings.branch || state.resolvedBranch || 'main';
+    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeGitHubPath(entry.path)}`;
+    const res = await fetch(apiUrl, {
+      method: 'DELETE',
+      headers: ghHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        message: `Delete ${entry.name} via HTML→PPTX converter`,
+        sha: entry.sha,
+        branch
+      })
+    });
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try { const j = await res.json(); if (j.message) msg += `: ${j.message}`; } catch (_) {}
+      throw new Error(msg);
+    }
+  }
+
+  // =========================================================================
+  // 7. Directory Rendering
+  // =========================================================================
+  function renderDirectoryList() {
+    const listEl = $('dirList');
+    const q = state.dirSearch.trim().toLowerCase();
+    let files = state.mergedFiles.filter((f) => !q || f.name.toLowerCase().includes(q));
+
+    $('dirCountText').textContent = `파일 ${files.length}개` + (q ? ` (전체 ${state.mergedFiles.length}개)` : '');
+    const ghCount = state.mergedFiles.filter((f) => f.inGithub).length;
+    const locOnlyCount = state.mergedFiles.filter((f) => f.inLocal && !f.inGithub).length;
+    $('dirSourceNote').textContent = `GitHub ${ghCount}` + (locOnlyCount ? ` · 로컬 ${locOnlyCount}` : '');
+
+    if (files.length === 0) {
+      listEl.innerHTML = `<div class="dir-empty">
+        ${q ? '검색 결과에 맞는 PPTX 파일이 없습니다.' : '표시할 PPTX 파일이 없습니다.<br />위에서 HTML 파일을 올리거나<br /><strong>샘플 불러오기</strong>를 눌러 시작해보세요.'}
+      </div>`;
+      return;
+    }
+
+    listEl.innerHTML = '';
+
+    const createRow = (f) => {
+      const row = document.createElement('div');
+      const isActive = state.selectedFile && state.selectedFile.name === f.name;
+      row.className = `file-item${isActive ? ' active' : ''}`;
+
+      const verBadge = f.versionNum > 0
+        ? `<span class="badge badge-ver">v${f.versionNum}</span>`
+        : '';
+      const srcBadge = f.inGithub && f.inLocal
+        ? `<span class="badge badge-both">동기화</span>`
+        : f.inGithub
+          ? `<span class="badge badge-gh">GitHub</span>`
+          : `<span class="badge badge-local">로컬</span>`;
+
+      const metaParts = [srcBadge];
+      if (f.size) metaParts.push(`<span>${formatBytes(f.size)}</span>`);
+      if (f.updatedAt) metaParts.push(`<span>${formatTime(f.updatedAt)}</span>`);
+
+      row.innerHTML = `
+        <div class="file-item-icon">PPTX</div>
+        <div class="file-item-body">
+          <div class="file-item-name" title="${escapeHtml(f.name)}">
+            <span>${escapeHtml(f.name)}</span>${verBadge}
+          </div>
+          <div class="file-item-meta">${metaParts.join('')}</div>
+        </div>
+        <div class="file-item-actions">
+          ${(!f.inGithub && state.token) ? `<button class="btn btn-ghost btn-icon" data-act="push" title="GitHub 저장">⬆</button>` : ''}
+          <button class="btn btn-ghost btn-icon" data-act="dl" title="다운로드">⬇</button>
+          <button class="btn btn-ghost btn-icon" data-act="del" title="삭제">✕</button>
+        </div>
+      `;
+
+      row.addEventListener('click', (e) => {
+        const actBtn = e.target.closest('button[data-act]');
+        if (actBtn) {
+          e.stopPropagation();
+          const act = actBtn.dataset.act;
+          if (act === 'dl') downloadFileEntry(f);
+          if (act === 'push') pushLocalEntryToGitHub(f);
+          if (act === 'del') deleteFileEntry(f);
+          return;
+        }
+        openFileInViewer(f);
+      });
+      return row;
+    };
+
+    if (state.dirSort === 'group') {
+      const groups = new Map();
+      for (const f of files) {
+        const gKey = f.groupBase.toLowerCase();
+        if (!groups.has(gKey)) groups.set(gKey, { label: f.groupBase, items: [] });
+        groups.get(gKey).items.push(f);
+      }
+      const sortedGroups = Array.from(groups.values()).sort((a, b) => a.label.localeCompare(b.label, 'ko'));
+      for (const g of sortedGroups) {
+        g.items.sort((a, b) => a.versionNum - b.versionNum);
+        if (g.items.length > 1) {
+          const hdr = document.createElement('div');
+          hdr.className = 'file-group-header';
+          hdr.textContent = `📁 ${g.label} (${g.items.length}개 버전)`;
+          listEl.appendChild(hdr);
+        }
+        for (const f of g.items) listEl.appendChild(createRow(f));
+      }
+    } else if (state.dirSort === 'recent') {
+      files.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) || a.name.localeCompare(b.name, 'ko'));
+      for (const f of files) listEl.appendChild(createRow(f));
+    } else {
+      files.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
+      for (const f of files) listEl.appendChild(createRow(f));
+    }
+  }
+
+  async function resolveFileBuffer(entry) {
+    if (entry.inLocal) {
+      const rec = await idbGetFile(entry.name);
+      if (rec && rec.blob) {
+        return await rec.blob.arrayBuffer();
+      }
+    }
+    if (entry.inGithub) {
+      return await fetchGitHubFileBuffer(entry);
+    }
+    throw new Error('파일 데이터를 찾을 수 없습니다.');
+  }
+
+  async function downloadFileEntry(entry) {
+    try {
+      const buf = await resolveFileBuffer(entry);
+      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+      triggerDownload(blob, entry.name);
+      toast(`${entry.name} 다운로드를 시작했습니다.`, 'success', 2400);
+    } catch (err) {
+      toast(`다운로드 실패: ${err.message}`, 'error');
+    }
+  }
+
+  async function pushLocalEntryToGitHub(entry) {
+    if (!state.token) {
+      openSettingsModal();
+      toast('GitHub 저장을 위해 먼저 토큰을 설정해주세요.', 'warn');
+      return;
+    }
+    try {
+      setProgress(true, 45, `GitHub에 ${entry.name} 업로드 중…`);
+      const buf = await resolveFileBuffer(entry);
+      const res = await uploadPptxToGitHub(entry.name, buf, `Upload ${entry.name}`);
+      const rec = await idbGetFile(entry.name);
+      if (rec) {
+        rec.syncedToGh = true;
+        await idbPutFile(rec);
+      }
+      setProgress(true, 100, 'GitHub 저장 완료!');
+      toast(`GitHub ${state.settings.owner}/${state.settings.repo}/${state.settings.path}/${entry.name} 저장 완료!`, 'success');
+      await refreshDirectory({ silent: true });
+      if (state.selectedFile && state.selectedFile.name === entry.name) {
+        const updated = state.mergedFiles.find((f) => f.name === entry.name);
+        if (updated) state.selectedFile = updated;
+        updateViewerToolbarState();
+      }
+      setTimeout(() => setProgress(false), 1200);
+      return res;
+    } catch (err) {
+      setProgress(false);
+      toast(`GitHub 업로드 실패: ${err.message}`, 'error', 5000);
+    }
+  }
+
+  async function deleteFileEntry(entry) {
+    const scopeText = entry.inGithub && entry.inLocal
+      ? 'GitHub 저장소와 로컬 캐시 모두에서'
+      : entry.inGithub
+        ? 'GitHub 저장소에서'
+        : '로컬 캐시에서';
+    if (!confirm(`"${entry.name}" 파일을 ${scopeText} 삭제하시겠습니까?`)) return;
+
+    try {
+      if (entry.inGithub) {
+        if (!state.token) {
+          toast('GitHub 파일 삭제에는 토큰이 필요합니다.', 'warn');
+          return;
+        }
+        await deleteGitHubFile(entry);
+      }
+      if (entry.inLocal) {
+        await idbDeleteFile(entry.name);
+      }
+      toast(`${entry.name} 삭제 완료`, 'success');
+      if (state.selectedFile && state.selectedFile.name === entry.name) {
+        state.selectedFile = null;
+        resetViewer();
+      }
+      await refreshDirectory({ silent: true });
+    } catch (err) {
+      toast(`삭제 실패: ${err.message}`, 'error');
+    }
+  }
+
+  // =========================================================================
+  // 8. HTML -> PPTX Conversion Engine
+  // =========================================================================
+  function parseColorToHex(cssColor, fallback = '334155') {
+    if (!cssColor) return fallback;
+    const s = cssColor.trim();
+    if (/^#[0-9a-f]{6}$/i.test(s)) return s.slice(1).toUpperCase();
+    if (/^#[0-9a-f]{3}$/i.test(s)) {
+      return (s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toUpperCase();
+    }
+    const rgb = s.match(/rgba?\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (rgb) {
+      const h = (n) => Math.max(0, Math.min(255, parseInt(n, 10))).toString(16).padStart(2, '0');
+      return (h(rgb[1]) + h(rgb[2]) + h(rgb[3])).toUpperCase();
+    }
+    return fallback;
+  }
+
+  function extractInlineStyleColor(el) {
+    const st = el.getAttribute && el.getAttribute('style');
+    if (!st) return null;
+    const m = st.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+    return m ? parseColorToHex(m[1], null) : null;
+  }
+
+  function parseHtmlIntoSlideModels(htmlString, splitMode = 'auto', docTitleFallback = '프레젠테이션') {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlString, 'text/html');
+    const docTitle = (doc.querySelector('title')?.textContent || '').trim() || docTitleFallback;
+
+    // Strip non-content tags
+    doc.querySelectorAll('script, style, noscript, iframe, link, meta').forEach((n) => n.remove());
+
+    const body = doc.body;
+    if (!body) return [{ title: docTitle, isCover: true, blocks: [], notes: '' }];
+
+    let containers = [];
+
+    if (splitMode === 'single') {
+      containers = [body];
+    } else if (splitMode === 'section') {
+      const reveal = body.querySelectorAll('.reveal .slides > section');
+      const slideClass = body.querySelectorAll('section.slide, div.slide, article.slide, [data-slide], .ppt-slide');
+      const secs = body.querySelectorAll('section');
+      if (reveal.length) containers = Array.from(reveal);
+      else if (slideClass.length) containers = Array.from(slideClass);
+      else if (secs.length) containers = Array.from(secs);
+      else containers = [body];
+    } else if (splitMode === 'auto') {
+      const reveal = body.querySelectorAll('.reveal .slides > section');
+      const slideClass = body.querySelectorAll('section.slide, div.slide, article.slide, [data-slide], .ppt-slide');
+      const topSecs = Array.from(body.querySelectorAll('section')).filter((s) => !s.parentElement?.closest('section'));
+      if (reveal.length) containers = Array.from(reveal);
+      else if (slideClass.length) containers = Array.from(slideClass);
+      else if (topSecs.length >= 2) containers = topSecs;
+      else containers = null; // Fall through to heading split
+    } else if (splitMode === 'heading') {
+      containers = null;
+    }
+
+    const extractBlocksFromNode = (root) => {
+      const blocks = [];
+      let notes = '';
+
+      const walk = (node) => {
+        if (node.nodeType !== 1) return;
+        const tag = node.tagName.toLowerCase();
+
+        if (tag === 'aside' && (node.classList.contains('notes') || node.getAttribute('role') === 'note')) {
+          const t = node.textContent.trim();
+          if (t) notes += (notes ? '\n' : '') + t;
+          return;
+        }
+        if (/^h[1-6]$/.test(tag)) {
+          const text = cleanText(node.textContent);
+          if (text) blocks.push({ type: 'heading', level: Number(tag[1]), text, color: extractInlineStyleColor(node) });
+          return;
+        }
+        if (tag === 'p') {
+          const imgs = node.querySelectorAll('img');
+          const text = cleanText(node.textContent);
+          if (text) blocks.push({ type: 'paragraph', text, runs: extractRuns(node) });
+          imgs.forEach((im) => {
+            const src = im.getAttribute('src');
+            if (src) blocks.push({ type: 'image', src, alt: im.getAttribute('alt') || '' });
+          });
+          return;
+        }
+        if (tag === 'ul' || tag === 'ol') {
+          const items = [];
+          const collectLi = (listEl, ordered, depth) => {
+            Array.from(listEl.children).forEach((li) => {
+              if (li.tagName.toLowerCase() !== 'li') return;
+              // Text excluding nested lists
+              const clone = li.cloneNode(true);
+              clone.querySelectorAll('ul, ol').forEach((n) => n.remove());
+              const text = cleanText(clone.textContent);
+              if (text) items.push({ text, ordered, depth });
+              Array.from(li.children).forEach((ch) => {
+                const ct = ch.tagName.toLowerCase();
+                if (ct === 'ul' || ct === 'ol') collectLi(ch, ct === 'ol', depth + 1);
+              });
+            });
+          };
+          collectLi(node, tag === 'ol', 0);
+          if (items.length) blocks.push({ type: 'list', items });
+          return;
+        }
+        if (tag === 'table') {
+          const rows = [];
+          node.querySelectorAll('tr').forEach((tr) => {
+            const cells = Array.from(tr.children)
+              .filter((c) => c.tagName === 'TH' || c.tagName === 'TD')
+              .map((c) => ({ text: cleanText(c.textContent), isHeader: c.tagName === 'TH' }));
+            if (cells.length) rows.push(cells);
+          });
+          if (rows.length) blocks.push({ type: 'table', rows });
+          return;
+        }
+        if (tag === 'pre') {
+          const code = (node.textContent || '').replace(/\r\n/g, '\n').replace(/\n+$/, '');
+          if (code.trim()) blocks.push({ type: 'code', text: code });
+          return;
+        }
+        if (tag === 'blockquote') {
+          const text = cleanText(node.textContent);
+          if (text) blocks.push({ type: 'quote', text });
+          return;
+        }
+        if (tag === 'img') {
+          const src = node.getAttribute('src');
+          if (src) blocks.push({ type: 'image', src, alt: node.getAttribute('alt') || '' });
+          return;
+        }
+        if (tag === 'svg') {
+          const xml = new XMLSerializer().serializeToString(node);
+          blocks.push({ type: 'svg', xml });
+          return;
+        }
+        if (tag === 'hr') {
+          blocks.push({ type: 'divider' });
+          return;
+        }
+
+        // Container tags: div, section, article, main, header, footer, etc.
+        let hasBlockChild = false;
+        for (const ch of node.children) {
+          if (/^(h[1-6]|p|ul|ol|table|pre|blockquote|div|section|article|main|header|footer|aside|figure|img|svg|hr)$/i.test(ch.tagName)) {
+            hasBlockChild = true;
+            break;
+          }
+        }
+        if (hasBlockChild) {
+          Array.from(node.children).forEach(walk);
+        } else {
+          const t = cleanText(node.textContent);
+          if (t) blocks.push({ type: 'paragraph', text: t, runs: extractRuns(node) });
+        }
+      };
+
+      walk(root);
+      return { blocks, notes };
+    };
+
+    const cleanText = (s) => (s || '').replace(/\s+/g, ' ').trim();
+
+    const extractRuns = (el) => {
+      const runs = [];
+      const rec = (node, fmt) => {
+        if (node.nodeType === 3) {
+          const txt = node.nodeValue.replace(/\s+/g, ' ');
+          if (txt) runs.push({ text: txt, ...fmt });
+          return;
+        }
+        if (node.nodeType !== 1) return;
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'br') {
+          runs.push({ text: '\n', ...fmt });
+          return;
+        }
+        const next = { ...fmt };
+        if (tag === 'strong' || tag === 'b') next.bold = true;
+        if (tag === 'em' || tag === 'i') next.italic = true;
+        if (tag === 'u') next.underline = true;
+        if (tag === 'code') { next.code = true; next.fontFace = 'Consolas'; }
+        const c = extractInlineStyleColor(node);
+        if (c) next.color = c;
+        Array.from(node.childNodes).forEach((ch) => rec(ch, next));
+      };
+      rec(el, {});
+      if (runs.length) {
+        runs[0].text = runs[0].text.replace(/^\s+/, '');
+        runs[runs.length - 1].text = runs[runs.length - 1].text.replace(/\s+$/, '');
+      }
+      return runs.filter((r) => r.text.length > 0);
+    };
+
+    const slideModels = [];
+
+    if (containers && containers.length) {
+      containers.forEach((sec, idx) => {
+        const { blocks, notes } = extractBlocksFromNode(sec);
+        if (!blocks.length && !notes) return;
+        const isCover = sec.classList.contains('cover') ||
+          sec.classList.contains('title-slide') ||
+          (idx === 0 && blocks.length <= 4 && blocks.some((b) => b.type === 'heading' && b.level === 1) && !blocks.some((b) => b.type === 'table' || b.type === 'list' || b.type === 'code'));
+        let title = '';
+        let bodyBlocks = blocks;
+        if (blocks.length && blocks[0].type === 'heading' && (blocks[0].level <= 2 || isCover)) {
+          title = blocks[0].text;
+          bodyBlocks = blocks.slice(1);
+        } else {
+          title = idx === 0 ? docTitle : '';
+        }
+        slideModels.push({ title, isCover, blocks: bodyBlocks, notes });
+      });
+    } else {
+      // Split by h1 / h2 headings
+      const { blocks, notes } = extractBlocksFromNode(body);
+      if (blocks.length === 0) {
+        return [{ title: docTitle, isCover: true, blocks: [], notes }];
+      }
+      // If first block is not heading, prepend cover
+      let cur = null;
+      blocks.forEach((b) => {
+        if (b.type === 'heading' && (b.level === 1 || b.level === 2)) {
+          if (cur) slideModels.push(cur);
+          cur = {
+            title: b.text,
+            isCover: b.level === 1 && slideModels.length === 0,
+            blocks: [],
+            notes: ''
+          };
+        } else {
+          if (!cur) cur = { title: docTitle, isCover: false, blocks: [], notes: '' };
+          cur.blocks.push(b);
+        }
+      });
+      if (cur) slideModels.push(cur);
+      if (slideModels.length && notes) slideModels[slideModels.length - 1].notes = notes;
+      // Convert first slide to cover if it's sparse with h1
+      if (slideModels.length > 1 && slideModels[0].blocks.length <= 3 && !slideModels[0].blocks.some((b) => b.type === 'table' || b.type === 'code')) {
+        slideModels[0].isCover = true;
+      }
+    }
+
+    // Paginate overly dense slides so text doesn't clip off the bottom
+    const paginated = [];
+    const estimateBlockH = (b) => {
+      if (b.type === 'heading') return 0.52;
+      if (b.type === 'paragraph') return Math.max(0.42, Math.ceil(b.text.length / 54) * 0.27 + 0.14);
+      if (b.type === 'list') return b.items.reduce((acc, it) => acc + Math.max(0.32, Math.ceil(it.text.length / 48) * 0.26 + 0.08), 0.12);
+      if (b.type === 'table') return Math.min(3.9, (b.rows.length * 0.42) + 0.22);
+      if (b.type === 'code') return Math.min(3.8, b.text.split('\n').length * 0.23 + 0.42);
+      if (b.type === 'quote') return Math.max(0.55, Math.ceil(b.text.length / 50) * 0.26 + 0.28);
+      if (b.type === 'image' || b.type === 'svg') return 2.8;
+      if (b.type === 'divider') return 0.2;
+      return 0.4;
+    };
+
+    for (const s of slideModels) {
+      if (s.isCover || s.blocks.length <= 1) {
+        paginated.push(s);
+        continue;
+      }
+      const maxH = 3.85;
+      let curBlocks = [];
+      let curH = 0;
+      let part = 1;
+      for (const b of s.blocks) {
+        const bh = estimateBlockH(b);
+        if (curBlocks.length > 0 && curH + bh > maxH) {
+          paginated.push({
+            title: part === 1 ? s.title : `${s.title} (${part})`,
+            isCover: false,
+            blocks: curBlocks,
+            notes: part === 1 ? s.notes : ''
+          });
+          curBlocks = [];
+          curH = 0;
+          part += 1;
+        }
+        curBlocks.push(b);
+        curH += bh;
+      }
+      if (curBlocks.length) {
+        paginated.push({
+          title: part === 1 ? s.title : `${s.title} (${part})`,
+          isCover: false,
+          blocks: curBlocks,
+          notes: part === 1 ? s.notes : ''
+        });
+      }
+    }
+
+    return paginated.length ? paginated : [{ title: docTitle, isCover: true, blocks: [], notes: '' }];
+  }
+
+  async function svgXmlToPngDataUrl(svgXml, maxW = 900, maxH = 500) {
+    return new Promise((resolve) => {
+      try {
+        const blob = new Blob([svgXml], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const w = img.naturalWidth || maxW;
+          const h = img.naturalHeight || maxH;
+          const scale = Math.min(maxW / w, maxH / h, 2);
+          const cw = Math.max(100, Math.round(w * scale));
+          const ch = Math.max(60, Math.round(h * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+          URL.revokeObjectURL(url);
+          resolve({ dataUrl: canvas.toDataURL('image/png'), ratio: cw / ch });
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+        img.src = url;
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function convertHtmlNativeToPptx(htmlString, outputName, opts) {
+    if (typeof PptxGenJS === 'undefined') {
+      throw new Error('PptxGenJS 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.');
+    }
+    const theme = THEMES[opts.theme] || THEMES.modern;
+    const baseLabel = outputName.replace(/\.pptx$/i, '');
+    const models = parseHtmlIntoSlideModels(htmlString, opts.split, baseLabel);
+
+    const pptx = new PptxGenJS();
+    pptx.layout = 'LAYOUT_16x9'; // 10 x 5.625 in
+    pptx.title = baseLabel;
+    pptx.subject = 'Converted from HTML';
+
+    const FONT = 'Malgun Gothic';
+    const W = 10;
+    const H = 5.625;
+    const MX = 0.62;
+    const CW = W - MX * 2;
+
+    for (let i = 0; i < models.length; i++) {
+      const m = models[i];
+      setProgress(true, 10 + Math.round((i / models.length) * 65), `슬라이드 생성 중… (${i + 1}/${models.length})`);
+      const slide = pptx.addSlide();
+      if (m.notes) slide.addNotes(m.notes);
+
+      if (m.isCover) {
+        slide.background = { color: theme.coverBg };
+        // Decorative accent bar & subtle geometric accent
+        slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.22, h: H, fill: { color: theme.accent }, line: { type: 'none' } });
+        slide.addShape(pptx.ShapeType.rect, { x: MX + 0.15, y: 1.55, w: 1.25, h: 0.08, fill: { color: theme.accent }, line: { type: 'none' } });
+
+        slide.addText(m.title || baseLabel, {
+          x: MX + 0.15, y: 1.82, w: CW - 0.3, h: 1.45,
+          fontFace: FONT, fontSize: 36, bold: true, color: theme.coverText,
+          valign: 'top', lineSpacingMultiple: 1.15
+        });
+
+        let subY = 3.38;
+        for (const b of m.blocks) {
+          if (b.type === 'paragraph' || b.type === 'heading' || b.type === 'quote') {
+            slide.addText(b.text, {
+              x: MX + 0.15, y: subY, w: CW - 0.6, h: 0.52,
+              fontFace: FONT, fontSize: subY < 3.6 ? 16 : 12.5,
+              color: subY < 3.6 ? theme.coverSub : theme.muted,
+              valign: 'top'
+            });
+            subY += 0.56;
+          }
+          if (subY > 4.95) break;
+        }
+        // Subtle footer tag
+        slide.addText(outputName, {
+          x: W - 3.6, y: H - 0.48, w: 3.1, h: 0.28,
+          fontFace: 'Consolas', fontSize: 9.5, color: theme.coverSub, align: 'right'
+        });
+        continue;
+      }
+
+      // Content Slide
+      slide.background = { color: theme.bg };
+      // Top thin accent line
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: W, h: 0.07, fill: { color: theme.accent }, line: { type: 'none' } });
+
+      let curY = 0.35;
+      if (m.title) {
+        slide.addText(m.title, {
+          x: MX, y: curY, w: CW, h: 0.62,
+          fontFace: FONT, fontSize: 22, bold: true, color: theme.titleColor,
+          valign: 'middle'
+        });
+        curY += 0.66;
+        slide.addShape(pptx.ShapeType.rect, { x: MX, y: curY, w: CW, h: 0.025, fill: { color: theme.border }, line: { type: 'none' } });
+        slide.addShape(pptx.ShapeType.rect, { x: MX, y: curY, w: 1.5, h: 0.03, fill: { color: theme.accent }, line: { type: 'none' } });
+        curY += 0.22;
+      }
+
+      for (const b of m.blocks) {
+        if (curY > 5.02) break;
+        const availH = Math.max(0.35, 5.02 - curY);
+
+        if (b.type === 'heading') {
+          const fs = b.level <= 2 ? 17 : b.level === 3 ? 15 : 13.5;
+          slide.addText(b.text, {
+            x: MX, y: curY, w: CW, h: 0.42,
+            fontFace: FONT, fontSize: fs, bold: true, color: theme.titleColor, valign: 'middle'
+          });
+          curY += 0.46;
+        } else if (b.type === 'paragraph') {
+          const estH = Math.min(availH, Math.max(0.36, Math.ceil(b.text.length / 54) * 0.26 + 0.1));
+          if (b.runs && b.runs.length > 1) {
+            const txArr = b.runs.map((r) => ({
+              text: r.text,
+              options: {
+                fontFace: r.fontFace || FONT,
+                fontSize: r.code ? 11.5 : 13.5,
+                bold: !!r.bold,
+                italic: !!r.italic,
+                underline: r.underline ? { style: 'sng' } : undefined,
+                color: r.color || (r.code ? theme.accent : theme.bodyColor)
+              }
+            }));
+            slide.addText(txArr, { x: MX, y: curY, w: CW, h: estH, valign: 'top', lineSpacingMultiple: 1.25 });
+          } else {
+            slide.addText(b.text, {
+              x: MX, y: curY, w: CW, h: estH,
+              fontFace: FONT, fontSize: 13.5, color: theme.bodyColor, valign: 'top', lineSpacingMultiple: 1.25
+            });
+          }
+          curY += estH + 0.1;
+        } else if (b.type === 'list') {
+          const estH = Math.min(availH, b.items.reduce((a, it) => a + Math.max(0.32, Math.ceil(it.text.length / 48) * 0.25 + 0.08), 0.1));
+          const txArr = b.items.map((it, idx) => ({
+            text: it.text,
+            options: {
+              fontFace: FONT,
+              fontSize: Math.max(11.5, 13.5 - it.depth * 1),
+              color: theme.bodyColor,
+              bullet: it.ordered ? { type: 'number' } : true,
+              indentLevel: Math.min(it.depth, 3),
+              paraSpaceAfter: 6,
+              breakLine: idx < b.items.length - 1
+            }
+          }));
+          slide.addText(txArr, { x: MX + 0.08, y: curY, w: CW - 0.1, h: estH, valign: 'top', lineSpacingMultiple: 1.2 });
+          curY += estH + 0.1;
+        } else if (b.type === 'table') {
+          const maxCols = Math.max(...b.rows.map((r) => r.length));
+          const colW = Array(maxCols).fill(CW / maxCols);
+          const tblRows = b.rows.map((row, rIdx) => {
+            const cells = [];
+            for (let c = 0; c < maxCols; c++) {
+              const cell = row[c] || { text: '', isHeader: false };
+              const isHead = cell.isHeader || rIdx === 0;
+              cells.push({
+                text: cell.text,
+                options: {
+                  fontFace: FONT,
+                  fontSize: isHead ? 11.5 : 11,
+                  bold: isHead,
+                  color: isHead ? theme.tblHeadText : theme.bodyColor,
+                  fill: { color: isHead ? theme.tblHeadBg : (rIdx % 2 === 0 ? theme.tblAltBg : theme.bg) },
+                  border: { pt: 0.75, color: theme.border },
+                  margin: [6, 8, 6, 8],
+                  valign: 'middle'
+                }
+              });
+            }
+            return cells;
+          });
+          const estH = Math.min(availH, b.rows.length * 0.44);
+          slide.addTable(tblRows, { x: MX, y: curY, w: CW, colW, rowH: Math.max(0.32, estH / b.rows.length) });
+          curY += estH + 0.18;
+        } else if (b.type === 'code') {
+          const lineCount = b.text.split('\n').length;
+          const estH = Math.min(availH, Math.max(0.7, lineCount * 0.22 + 0.34));
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: MX, y: curY, w: CW, h: estH,
+            rectRadius: 0.08,
+            fill: { color: theme.codeBg },
+            line: { color: theme.border, pt: 0.5 }
+          });
+          slide.addText(b.text, {
+            x: MX + 0.18, y: curY + 0.12, w: CW - 0.36, h: estH - 0.24,
+            fontFace: 'Consolas', fontSize: 10.2, color: theme.codeText, valign: 'top', lineSpacingMultiple: 1.18
+          });
+          curY += estH + 0.16;
+        } else if (b.type === 'quote') {
+          const estH = Math.min(availH, Math.max(0.55, Math.ceil(b.text.length / 50) * 0.25 + 0.26));
+          slide.addShape(pptx.ShapeType.rect, {
+            x: MX, y: curY, w: CW, h: estH,
+            fill: { color: theme.quoteBg }, line: { type: 'none' }
+          });
+          slide.addShape(pptx.ShapeType.rect, {
+            x: MX, y: curY, w: 0.08, h: estH,
+            fill: { color: theme.accent }, line: { type: 'none' }
+          });
+          slide.addText(b.text, {
+            x: MX + 0.22, y: curY + 0.08, w: CW - 0.36, h: estH - 0.16,
+            fontFace: FONT, fontSize: 12.5, italic: true, color: theme.titleColor, valign: 'middle'
+          });
+          curY += estH + 0.14;
+        } else if (b.type === 'svg') {
+          const png = await svgXmlToPngDataUrl(b.xml);
+          if (png) {
+            const imgH = Math.min(availH - 0.1, 2.7);
+            const imgW = Math.min(CW, imgH * png.ratio);
+            slide.addImage({ data: png.dataUrl, x: MX + (CW - imgW) / 2, y: curY, w: imgW, h: imgH });
+            curY += imgH + 0.15;
+          }
+        } else if (b.type === 'image') {
+          if (/^data:image\//i.test(b.src)) {
+            const imgH = Math.min(availH - 0.1, 2.7);
+            slide.addImage({ data: b.src, x: MX + 0.4, y: curY, w: CW - 0.8, h: imgH, sizing: { type: 'contain', w: CW - 0.8, h: imgH } });
+            curY += imgH + 0.14;
+          } else {
+            slide.addShape(pptx.ShapeType.rect, {
+              x: MX, y: curY, w: CW, h: 0.48,
+              fill: { color: theme.accentSoft }, line: { color: theme.border, pt: 0.75 }
+            });
+            slide.addText(`[외부 이미지: ${b.alt || b.src}]`, {
+              x: MX + 0.15, y: curY, w: CW - 0.3, h: 0.48,
+              fontFace: FONT, fontSize: 10.5, color: theme.muted, valign: 'middle'
+            });
+            curY += 0.56;
+          }
+        } else if (b.type === 'divider') {
+          slide.addShape(pptx.ShapeType.rect, { x: MX, y: curY + 0.08, w: CW, h: 0.02, fill: { color: theme.border }, line: { type: 'none' } });
+          curY += 0.22;
+        }
+      }
+
+      // Slide Footer
+      slide.addText(`${outputName}`, {
+        x: MX, y: H - 0.36, w: 5.5, h: 0.24,
+        fontFace: 'Consolas', fontSize: 8.5, color: theme.muted
+      });
+      slide.addText(`${i + 1} / ${models.length}`, {
+        x: W - 1.6, y: H - 0.36, w: 1.0, h: 0.24,
+        fontFace: FONT, fontSize: 9, bold: true, color: theme.muted, align: 'right'
+      });
+    }
+
+    setProgress(true, 82, 'PPTX 바이너리 패키징 중…');
+    const blob = await pptx.write({ outputType: 'blob' });
+    return blob;
+  }
+
+  async function convertHtmlSnapshotToPptx(htmlString, outputName, opts) {
+    if (typeof PptxGenJS === 'undefined' || typeof html2canvas === 'undefined') {
+      throw new Error('html2canvas 또는 PptxGenJS 라이브러리를 불러오지 못했습니다.');
+    }
+
+    // Use a sandboxed iframe WITHOUT allow-scripts to safely render arbitrary HTML CSS without XSS risk
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('sandbox', 'allow-same-origin');
+    iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:1280px;height:720px;border:0;visibility:hidden;';
+    document.body.appendChild(iframe);
+
+    try {
+      await new Promise((resolve) => {
+        iframe.onload = () => resolve();
+        iframe.srcdoc = htmlString;
+        setTimeout(resolve, 1800);
+      });
+      const idoc = iframe.contentDocument;
+      if (!idoc || !idoc.body) throw new Error('HTML 문서를 렌더링할 수 없습니다.');
+      if (idoc.fonts && idoc.fonts.ready) {
+        try { await Promise.race([idoc.fonts.ready, new Promise((r) => setTimeout(r, 1200))]); } catch (_) {}
+      }
+
+      const slideCandidates = Array.from(idoc.querySelectorAll('.reveal .slides > section, section.slide, div.slide, article.slide, [data-slide], .ppt-slide'));
+      const topSections = Array.from(idoc.querySelectorAll('section')).filter((s) => !s.parentElement?.closest('section'));
+      const targets = (opts.split !== 'single' && slideCandidates.length)
+        ? slideCandidates
+        : (opts.split !== 'single' && topSections.length >= 2)
+          ? topSections
+          : null;
+
+      const pptx = new PptxGenJS();
+      pptx.layout = 'LAYOUT_16x9';
+      pptx.title = outputName.replace(/\.pptx$/i, '');
+
+      if (targets && targets.length) {
+        for (let i = 0; i < targets.length; i++) {
+          setProgress(true, 10 + Math.round((i / targets.length) * 70), `HTML 슬라이드 캡처 중… (${i + 1}/${targets.length})`);
+          const el = targets[i];
+          const w = Math.max(el.scrollWidth || 1280, 1280);
+          const h = Math.max(el.scrollHeight || 720, 720);
+          const canvas = await html2canvas(el, {
+            width: w, height: h, windowWidth: w, windowHeight: h,
+            scale: 1.5, useCORS: true, allowTaint: false, backgroundColor: '#ffffff', logging: false
+          });
+          const dataUrl = canvas.toDataURL('image/png');
+          const slide = pptx.addSlide();
+          slide.addImage({ data: dataUrl, x: 0, y: 0, w: 10, h: 5.625, sizing: { type: 'contain', w: 10, h: 5.625 } });
+        }
+      } else {
+        // Slice full document vertically into 1280x720 pages
+        const fullW = 1280;
+        const fullH = Math.max(idoc.documentElement.scrollHeight, idoc.body.scrollHeight, 720);
+        const pageCount = Math.min(20, Math.max(1, Math.ceil(fullH / 720)));
+        for (let p = 0; p < pageCount; p++) {
+          setProgress(true, 10 + Math.round((p / pageCount) * 70), `HTML 페이지 캡처 중… (${p + 1}/${pageCount})`);
+          const canvas = await html2canvas(idoc.body, {
+            x: 0, y: p * 720, width: fullW, height: 720,
+            windowWidth: fullW, windowHeight: fullH,
+            scale: 1.5, useCORS: true, allowTaint: false, backgroundColor: '#ffffff', logging: false
+          });
+          const slide = pptx.addSlide();
+          slide.addImage({ data: canvas.toDataURL('image/png'), x: 0, y: 0, w: 10, h: 5.625 });
+        }
+      }
+
+      setProgress(true, 85, 'PPTX 바이너리 패키징 중…');
+      return await pptx.write({ outputType: 'blob' });
+    } finally {
+      iframe.remove();
+    }
+  }
+
+  async function runConversion({ htmlContent, baseName, overrideOpts = null }) {
+    const opts = overrideOpts || state.opts;
+    const verInfo = getNextPptxFilename(baseName);
+    const filename = verInfo.filename;
+
+    $('btnConvert').disabled = true;
+    setProgress(true, 5, `"${filename}" 변환 시작…`);
+
+    try {
+      let blob;
+      if (opts.mode === 'snapshot') {
+        try {
+          blob = await convertHtmlSnapshotToPptx(htmlContent, filename, opts);
+        } catch (snapErr) {
+          toast(`스냅샷 변환 오류(${snapErr.message})로 편집 가능(Native) 모드로 전환합니다.`, 'warn', 4500);
+          blob = await convertHtmlNativeToPptx(htmlContent, filename, opts);
+        }
+      } else {
+        blob = await convertHtmlNativeToPptx(htmlContent, filename, opts);
+      }
+
+      const buf = await blob.arrayBuffer();
+      let savedToGh = false;
+      let ghErrMsg = '';
+
+      if (opts.autoGithub && state.token) {
+        setProgress(true, 88, `GitHub(${state.settings.path}/${filename})에 저장 중…`);
+        try {
+          await uploadPptxToGitHub(filename, buf, `Convert ${baseName}.html -> ${filename}`);
+          savedToGh = true;
+        } catch (e) {
+          ghErrMsg = e.message;
+        }
+      }
+
+      // Always store in IndexedDB locally so viewer works immediately & source HTML supports future revisions!
+      await idbPutFile({
+        name: filename,
+        baseName: verInfo.base,
+        size: blob.size,
+        blob,
+        sourceHtml: htmlContent,
+        updatedAt: Date.now(),
+        syncedToGh: savedToGh,
+        repoKey: currentRepoKey()
+      });
+
+      if (opts.autoDownload) {
+        triggerDownload(blob, filename);
+      }
+
+      setProgress(true, 100, `완료: ${filename}`);
+      if (savedToGh) {
+        toast(`"${filename}" 변환 및 GitHub 저장 완료!`, 'success', 4500);
+      } else if (ghErrMsg) {
+        toast(`"${filename}" 변환 성공(로컬 저장). GitHub 저장 실패: ${ghErrMsg}`, 'warn', 5500);
+      } else {
+        toast(`"${filename}" 변환 및 로컬 저장 완료! (GitHub 저장은 토큰 설정 후 가능)`, 'success', 4500);
+      }
+
+      await loadLocalMeta();
+      if (savedToGh) {
+        await refreshDirectory({ silent: true });
+      } else {
+        mergeAndRenderFiles();
+      }
+
+      const entry = state.mergedFiles.find((f) => f.name === filename);
+      if (entry) await openFileInViewer(entry, buf);
+      updatePendingVersionPreview();
+      setTimeout(() => setProgress(false), 1400);
+    } catch (err) {
+      setProgress(false);
+      toast(`변환 실패: ${err.message}`, 'error', 5500);
+      updatePendingVersionPreview();
+    }
+  }
+
+  // =========================================================================
+  // 9. Client-Side OOXML PPTX Viewer Engine (JSZip + DOMParser)
+  // =========================================================================
+  const EMU_PER_PT = 12700;
+
+  function childrenByLocal(el, name) {
+    if (!el) return [];
+    const out = [];
+    for (let i = 0; i < el.children.length; i++) {
+      if (el.children[i].localName === name) out.push(el.children[i]);
+    }
+    return out;
+  }
+  function firstByLocal(el, name) {
+    if (!el) return null;
+    for (let i = 0; i < el.children.length; i++) {
+      if (el.children[i].localName === name) return el.children[i];
+    }
+    return null;
+  }
+  function findDescendantByLocal(el, name) {
+    if (!el) return null;
+    const stack = Array.from(el.children);
+    while (stack.length) {
+      const cur = stack.shift();
+      if (cur.localName === name) return cur;
+      for (let i = 0; i < cur.children.length; i++) stack.push(cur.children[i]);
+    }
+    return null;
+  }
+  function descendantsByLocal(el, name) {
+    const out = [];
+    if (!el) return out;
+    const all = el.getElementsByTagName('*');
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].localName === name) out.push(all[i]);
+    }
+    return out;
+  }
+  function getAttrAny(el, attrName) {
+    if (!el) return null;
+    return el.getAttribute(attrName) ?? el.getAttribute(`r:${attrName}`);
+  }
+
+  function resolveZipPath(baseFile, relTarget) {
+    if (!relTarget) return '';
+    if (/^[a-z]+:\/\//i.test(relTarget)) return relTarget;
+    if (relTarget.startsWith('/')) return relTarget.slice(1);
+    const parts = baseFile.split('/');
+    parts.pop();
+    const combined = parts.concat(relTarget.split('/'));
+    const norm = [];
+    for (const seg of combined) {
+      if (!seg || seg === '.') continue;
+      if (seg === '..') norm.pop();
+      else norm.push(seg);
+    }
+    return norm.join('/');
+  }
+
+  function parseXmlStr(xmlStr) {
+    return new DOMParser().parseFromString(xmlStr, 'application/xml');
+  }
+
+  async function readZipXml(zip, path) {
+    const f = zip.file(path);
+    if (!f) return null;
+    return parseXmlStr(await f.async('string'));
+  }
+
+  async function readRelsMap(zip, partPath) {
+    const slash = partPath.lastIndexOf('/');
+    const dir = slash >= 0 ? partPath.slice(0, slash + 1) : '';
+    const file = slash >= 0 ? partPath.slice(slash + 1) : partPath;
+    const relsPath = `${dir}_rels/${file}.rels`;
+    const doc = await readZipXml(zip, relsPath);
+    const map = {};
+    if (!doc) return map;
+    for (const rel of descendantsByLocal(doc.documentElement, 'Relationship')) {
+      const id = rel.getAttribute('Id');
+      const target = rel.getAttribute('Target');
+      const type = rel.getAttribute('Type') || '';
+      const mode = rel.getAttribute('TargetMode') || '';
+      if (id && target) {
+        map[id] = {
+          target: mode === 'External' ? target : resolveZipPath(partPath, target),
+          type,
+          external: mode === 'External'
+        };
+      }
+    }
+    return map;
+  }
+
+  function applyColorTransforms(hex, colorNode) {
+    if (!hex || !colorNode) return hex;
+    let r = parseInt(hex.slice(0, 2), 16);
+    let g = parseInt(hex.slice(2, 4), 16);
+    let b = parseInt(hex.slice(4, 6), 16);
+
+    const lumModNode = firstByLocal(colorNode, 'lumMod');
+    const lumOffNode = firstByLocal(colorNode, 'lumOff');
+    const tintNode = firstByLocal(colorNode, 'tint');
+    const shadeNode = firstByLocal(colorNode, 'shade');
+    const alphaNode = firstByLocal(colorNode, 'alpha');
+
+    if (tintNode) {
+      const t = parseInt(tintNode.getAttribute('val'), 10) / 100000;
+      r = Math.round(r + (255 - r) * (1 - t));
+      g = Math.round(g + (255 - g) * (1 - t));
+      b = Math.round(b + (255 - b) * (1 - t));
+    }
+    if (shadeNode) {
+      const s = parseInt(shadeNode.getAttribute('val'), 10) / 100000;
+      r = Math.round(r * s);
+      g = Math.round(g * s);
+      b = Math.round(b * s);
+    }
+    if (lumModNode || lumOffNode) {
+      const mod = lumModNode ? parseInt(lumModNode.getAttribute('val'), 10) / 100000 : 1;
+      const off = lumOffNode ? parseInt(lumOffNode.getAttribute('val'), 10) / 100000 : 0;
+      // Approximate luminance modulation cleanly in HSL
+      let rf = r / 255, gf = g / 255, bf = b / 255;
+      const max = Math.max(rf, gf, bf), min = Math.min(rf, gf, bf);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === rf) h = (gf - bf) / d + (gf < bf ? 6 : 0);
+        else if (max === gf) h = (bf - rf) / d + 2;
+        else h = (rf - gf) / d + 4;
+        h /= 6;
+      }
+      l = Math.max(0, Math.min(1, l * mod + off));
+      if (s === 0) {
+        r = g = b = Math.round(l * 255);
+      } else {
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        const hue2rgb = (t) => {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1 / 6) return p + (q - p) * 6 * t;
+          if (t < 1 / 2) return q;
+          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+          return p;
+        };
+        r = Math.round(hue2rgb(h + 1 / 3) * 255);
+        g = Math.round(hue2rgb(h) * 255);
+        b = Math.round(hue2rgb(h - 1 / 3) * 255);
+      }
+    }
+    const clamp = (n) => Math.max(0, Math.min(255, n));
+    r = clamp(r); g = clamp(g); b = clamp(b);
+    if (alphaNode) {
+      const a = Math.max(0, Math.min(1, parseInt(alphaNode.getAttribute('val'), 10) / 100000));
+      return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+    }
+    return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+  }
+
+  const PRST_COLORS = {
+    black: '000000', white: 'FFFFFF', red: 'FF0000', green: '008000', blue: '0000FF',
+    yellow: 'FFFF00', gray: '808080', grey: '808080', lightGray: 'D3D3D3', darkGray: 'A9A9A9',
+    orange: 'FFA500', purple: '800080', cyan: '00FFFF', magenta: 'FF00FF'
+  };
+
+  function resolveColorNode(container, themeColors, clrMap) {
+    if (!container) return null;
+    const srgb = firstByLocal(container, 'srgbClr');
+    if (srgb && srgb.getAttribute('val')) {
+      return applyColorTransforms(srgb.getAttribute('val').toUpperCase(), srgb);
+    }
+    const scheme = firstByLocal(container, 'schemeClr');
+    if (scheme && scheme.getAttribute('val')) {
+      let key = scheme.getAttribute('val');
+      if (clrMap && clrMap[key]) key = clrMap[key];
+      const base = themeColors[key] || (key === 'bg1' ? themeColors.lt1 : key === 'tx1' ? themeColors.dk1 : key === 'bg2' ? themeColors.lt2 : key === 'tx2' ? themeColors.dk2 : '000000');
+      return applyColorTransforms(base, scheme);
+    }
+    const prst = firstByLocal(container, 'prstClr');
+    if (prst && prst.getAttribute('val')) {
+      const hex = PRST_COLORS[prst.getAttribute('val')] || '000000';
+      return applyColorTransforms(hex, prst);
+    }
+    const sys = firstByLocal(container, 'sysClr');
+    if (sys) {
+      const hex = sys.getAttribute('lastClr') || '000000';
+      return applyColorTransforms(hex, sys);
+    }
+    return null;
+  }
+
+  function parseThemeColors(themeDoc) {
+    const defaults = {
+      dk1: '000000', lt1: 'FFFFFF', dk2: '1F497D', lt2: 'EEECE1',
+      accent1: '4F81BD', accent2: 'C0504D', accent3: '9BBB59',
+      accent4: '8064A2', accent5: '4BACC6', accent6: 'F79646',
+      hlink: '0000FF', folHlink: '800080'
+    };
+    if (!themeDoc) return defaults;
+    const clrScheme = findDescendantByLocal(themeDoc.documentElement, 'clrScheme');
+    if (!clrScheme) return defaults;
+    for (const child of clrScheme.children) {
+      const name = child.localName;
+      const srgb = firstByLocal(child, 'srgbClr');
+      const sys = firstByLocal(child, 'sysClr');
+      if (srgb && srgb.getAttribute('val')) defaults[name] = srgb.getAttribute('val').toUpperCase();
+      else if (sys && sys.getAttribute('lastClr')) defaults[name] = sys.getAttribute('lastClr').toUpperCase();
+    }
+    return defaults;
+  }
+
+  function parseClrMap(masterDoc) {
+    const map = { bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' };
+    if (!masterDoc) return map;
+    const cm = findDescendantByLocal(masterDoc.documentElement, 'clrMap');
+    if (!cm) return map;
+    for (const attr of cm.attributes) map[attr.name] = attr.value;
+    return map;
+  }
+
+  function extractFillCss(node, themeColors, clrMap, rels, mediaCache) {
+    if (!node) return null;
+    if (firstByLocal(node, 'noFill')) return { background: 'transparent' };
+    const solid = firstByLocal(node, 'solidFill');
+    if (solid) {
+      const c = resolveColorNode(solid, themeColors, clrMap);
+      if (c) return { background: c };
+    }
+    const grad = firstByLocal(node, 'gradFill');
+    if (grad) {
+      const gsLst = firstByLocal(grad, 'gsLst');
+      if (gsLst) {
+        const stops = childrenByLocal(gsLst, 'gs').map((gs) => {
+          const pos = parseInt(gs.getAttribute('pos') || '0', 10) / 1000;
+          const col = resolveColorNode(gs, themeColors, clrMap) || '#ffffff';
+          return `${col} ${pos.toFixed(1)}%`;
+        });
+        const lin = firstByLocal(grad, 'lin');
+        const ang = lin ? Math.round(parseInt(lin.getAttribute('ang') || '0', 10) / 60000) : 90;
+        if (stops.length >= 2) return { background: `linear-gradient(${ang}deg, ${stops.join(', ')})` };
+      }
+    }
+    const blipFill = firstByLocal(node, 'blipFill');
+    if (blipFill && rels && mediaCache) {
+      const blip = firstByLocal(blipFill, 'blip');
+      const rId = getAttrAny(blip, 'embed');
+      if (rId && rels[rId] && mediaCache[rels[rId].target]) {
+        return { backgroundImage: `url("${mediaCache[rels[rId].target]}")`, backgroundSize: 'cover', backgroundPosition: 'center' };
+      }
+    }
+    return null;
+  }
+
+  function extractLineCss(lnNode, themeColors, clrMap, scalePxPerPt) {
+    if (!lnNode || firstByLocal(lnNode, 'noFill')) return null;
+    const wEmu = parseInt(lnNode.getAttribute('w') || '12700', 10);
+    const pt = wEmu / EMU_PER_PT;
+    const px = Math.max(1, pt * scalePxPerPt);
+    const solid = firstByLocal(lnNode, 'solidFill');
+    const color = solid ? resolveColorNode(solid, themeColors, clrMap) : '#94a3b8';
+    const dash = firstByLocal(lnNode, 'prstDash');
+    const style = dash && /dash/i.test(dash.getAttribute('val') || '') ? 'dashed' : dash && /dot/i.test(dash.getAttribute('val') || '') ? 'dotted' : 'solid';
+    return { color: color || '#94a3b8', px, style };
+  }
+
+  function getXfrmRect(xfrm) {
+    if (!xfrm) return null;
+    const off = firstByLocal(xfrm, 'off');
+    const ext = firstByLocal(xfrm, 'ext');
+    if (!off || !ext) return null;
+    return {
+      x: parseInt(off.getAttribute('x') || '0', 10),
+      y: parseInt(off.getAttribute('y') || '0', 10),
+      cx: parseInt(ext.getAttribute('cx') || '0', 10),
+      cy: parseInt(ext.getAttribute('cy') || '0', 10),
+      rot: parseInt(xfrm.getAttribute('rot') || '0', 10) / 60000,
+      flipH: xfrm.getAttribute('flipH') === '1' || xfrm.getAttribute('flipH') === 'true',
+      flipV: xfrm.getAttribute('flipV') === '1' || xfrm.getAttribute('flipV') === 'true'
+    };
+  }
+
+  async function ensureMediaUrl(zip, targetPath, mediaCache) {
+    if (!targetPath) return null;
+    if (mediaCache[targetPath]) return mediaCache[targetPath];
+    const file = zip.file(targetPath);
+    if (!file) return null;
+    const ext = targetPath.split('.').pop().toLowerCase();
+    const mimeMap = {
+      png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+      svg: 'image/svg+xml', webp: 'image/webp', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff'
+    };
+    const blob = await file.async('blob');
+    const typed = mimeMap[ext] ? new Blob([blob], { type: mimeMap[ext] }) : blob;
+    const url = URL.createObjectURL(typed);
+    mediaCache[targetPath] = url;
+    state.viewer.objectUrls.push(url);
+    return url;
+  }
+
+  async function parsePptxArchive(arrayBuffer) {
+    if (typeof JSZip === 'undefined') {
+      throw new Error('JSZip 라이브러리를 불러오지 못했습니다.');
+    }
+    const zip = await JSZip.loadAsync(arrayBuffer);
+    const presDoc = await readZipXml(zip, 'ppt/presentation.xml');
+    if (!presDoc) throw new Error('유효한 PPTX 파일이 아닙니다 (ppt/presentation.xml 없음).');
+
+    const sldSz = findDescendantByLocal(presDoc.documentElement, 'sldSz');
+    const slideW = parseInt(sldSz?.getAttribute('cx') || '9144000', 10);
+    const slideH = parseInt(sldSz?.getAttribute('cy') || '5143500', 10);
+
+    const presRels = await readRelsMap(zip, 'ppt/presentation.xml');
+    const sldIdLst = findDescendantByLocal(presDoc.documentElement, 'sldIdLst');
+    const slidePaths = [];
+    if (sldIdLst) {
+      for (const sid of childrenByLocal(sldIdLst, 'sldId')) {
+        const rId = getAttrAny(sid, 'id');
+        if (rId && presRels[rId]) slidePaths.push(presRels[rId].target);
+      }
+    }
+    if (!slidePaths.length) {
+      Object.keys(zip.files)
+        .filter((k) => /^ppt\/slides\/slide\d+\.xml$/i.test(k))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        .forEach((k) => slidePaths.push(k));
+    }
+
+    // Load default theme
+    const themeDoc = await readZipXml(zip, 'ppt/theme/theme1.xml');
+    const themeColors = parseThemeColors(themeDoc);
+    const mediaCache = {};
+    const layoutCache = {};
+    const masterCache = {};
+
+    const slides = [];
+    for (const spath of slidePaths) {
+      const sDoc = await readZipXml(zip, spath);
+      if (!sDoc) continue;
+      const sRels = await readRelsMap(zip, spath);
+
+      // Preload media referenced by slide
+      for (const r of Object.values(sRels)) {
+        if (!r.external && /\/media\//i.test(r.target)) {
+          await ensureMediaUrl(zip, r.target, mediaCache);
+        }
+      }
+
+      // Resolve layout & master
+      let layoutDoc = null, layoutRels = {}, masterDoc = null, masterRels = {};
+      const layoutRel = Object.values(sRels).find((r) => /slideLayout/i.test(r.type));
+      if (layoutRel) {
+        if (!layoutCache[layoutRel.target]) {
+          layoutCache[layoutRel.target] = {
+            doc: await readZipXml(zip, layoutRel.target),
+            rels: await readRelsMap(zip, layoutRel.target)
+          };
+        }
+        layoutDoc = layoutCache[layoutRel.target].doc;
+        layoutRels = layoutCache[layoutRel.target].rels;
+        for (const r of Object.values(layoutRels)) {
+          if (!r.external && /\/media\//i.test(r.target)) await ensureMediaUrl(zip, r.target, mediaCache);
+        }
+
+        const masterRel = Object.values(layoutRels).find((r) => /slideMaster/i.test(r.type));
+        if (masterRel) {
+          if (!masterCache[masterRel.target]) {
+            masterCache[masterRel.target] = {
+              doc: await readZipXml(zip, masterRel.target),
+              rels: await readRelsMap(zip, masterRel.target)
+            };
+          }
+          masterDoc = masterCache[masterRel.target].doc;
+          masterRels = masterCache[masterRel.target].rels;
+          for (const r of Object.values(masterRels)) {
+            if (!r.external && /\/media\//i.test(r.target)) await ensureMediaUrl(zip, r.target, mediaCache);
+          }
+        }
+      }
+
+      // Speaker notes
+      let notes = '';
+      const notesRel = Object.values(sRels).find((r) => /notesSlide/i.test(r.type));
+      if (notesRel) {
+        const nDoc = await readZipXml(zip, notesRel.target);
+        if (nDoc) {
+          const texts = [];
+          for (const sp of descendantsByLocal(nDoc.documentElement, 'sp')) {
+            const ph = findDescendantByLocal(sp, 'ph');
+            if (ph && ph.getAttribute('type') === 'sldNum') continue;
+            const tx = descendantsByLocal(sp, 't').map((t) => t.textContent).join('');
+            if (tx.trim()) texts.push(tx.trim());
+          }
+          notes = texts.join('\n');
+        }
+      }
+
+      slides.push({
+        path: spath,
+        doc: sDoc,
+        rels: sRels,
+        layoutDoc,
+        layoutRels,
+        masterDoc,
+        masterRels,
+        themeColors,
+        clrMap: parseClrMap(masterDoc),
+        mediaCache
+      });
+      // attach notes
+      slides[slides.length - 1].notes = notes;
+    }
+
+    return { slideW, slideH, slides };
+  }
+
+  function renderPptxSlideToEl(slideObj, slideW, slideH, pixelWidth) {
+    const pixelHeight = (pixelWidth * slideH) / slideW;
+    const scalePxPerPt = pixelWidth / (slideW / EMU_PER_PT);
+    const { doc, rels, layoutDoc, layoutRels, masterDoc, masterRels, themeColors, clrMap, mediaCache } = slideObj;
+
+    const root = document.createElement('div');
+    root.className = 'pptx-slide';
+    root.style.width = `${pixelWidth}px`;
+    root.style.height = `${pixelHeight}px`;
+
+    // Resolve background (slide -> layout -> master -> white)
+    const getBgStyle = (d, rl) => {
+      if (!d) return null;
+      const bg = findDescendantByLocal(d.documentElement, 'bg');
+      if (!bg) return null;
+      const bgPr = firstByLocal(bg, 'bgPr');
+      if (bgPr) return extractFillCss(bgPr, themeColors, clrMap, rl, mediaCache);
+      const bgRef = firstByLocal(bg, 'bgRef');
+      if (bgRef) {
+        const c = resolveColorNode(bgRef, themeColors, clrMap);
+        if (c) return { background: c };
+      }
+      return null;
+    };
+    const bgStyle = getBgStyle(doc, rels) || getBgStyle(layoutDoc, layoutRels) || getBgStyle(masterDoc, masterRels) || { background: '#ffffff' };
+    Object.assign(root.style, bgStyle);
+
+    // Helper: render spTree recursively with coordinate context
+    const renderSpTree = (spTree, ctxRels, ctxBox, isMasterOrLayout = false) => {
+      if (!spTree) return;
+      for (const node of spTree.children) {
+        const tag = node.localName;
+
+        if (tag === 'grpSp') {
+          const grpSpPr = firstByLocal(node, 'grpSpPr');
+          const xfrm = firstByLocal(grpSpPr, 'xfrm');
+          const rect = getXfrmRect(xfrm);
+          const chOff = firstByLocal(xfrm, 'chOff');
+          const chExt = firstByLocal(xfrm, 'chExt');
+          if (!rect || !chOff || !chExt) continue;
+          const nextBox = {
+            parentX: rect.x, parentY: rect.y, parentW: rect.cx, parentH: rect.cy,
+            chX: parseInt(chOff.getAttribute('x') || '0', 10),
+            chY: parseInt(chOff.getAttribute('y') || '0', 10),
+            chW: Math.max(1, parseInt(chExt.getAttribute('cx') || '1', 10)),
+            chH: Math.max(1, parseInt(chExt.getAttribute('cy') || '1', 10)),
+            outer: ctxBox
+          };
+          renderSpTree(node, ctxRels, nextBox, isMasterOrLayout);
+          continue;
+        }
+
+        const mapCoord = (r) => {
+          let x = r.x, y = r.y, cx = r.cx, cy = r.cy;
+          let cur = ctxBox;
+          while (cur) {
+            x = cur.parentX + ((x - cur.chX) / cur.chW) * cur.parentW;
+            y = cur.parentY + ((y - cur.chY) / cur.chH) * cur.parentH;
+            cx = (cx / cur.chW) * cur.parentW;
+            cy = (cy / cur.chH) * cur.parentH;
+            cur = cur.outer;
+          }
+          return { x, y, cx, cy, rot: r.rot, flipH: r.flipH, flipV: r.flipV };
+        };
+
+        if (tag === 'pic') {
+          // Skip empty placeholder pics in master/layout
+          if (isMasterOrLayout && findDescendantByLocal(node, 'ph')) continue;
+          const spPr = firstByLocal(node, 'spPr');
+          const rect = getXfrmRect(firstByLocal(spPr, 'xfrm'));
+          if (!rect) continue;
+          const m = mapCoord(rect);
+          const blipFill = firstByLocal(node, 'blipFill');
+          const blip = findDescendantByLocal(blipFill, 'blip');
+          const rId = getAttrAny(blip, 'embed');
+          if (!rId || !ctxRels[rId]) continue;
+          const url = mediaCache[ctxRels[rId].target];
+          if (!url) continue;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'pptx-el';
+          wrap.style.left = `${(m.x / slideW) * 100}%`;
+          wrap.style.top = `${(m.y / slideH) * 100}%`;
+          wrap.style.width = `${(m.cx / slideW) * 100}%`;
+          wrap.style.height = `${(m.cy / slideH) * 100}%`;
+          if (m.rot) wrap.style.transform = `rotate(${m.rot}deg)`;
+          const prstGeom = firstByLocal(spPr, 'prstGeom');
+          const prst = prstGeom?.getAttribute('prst');
+          if (prst === 'ellipse') wrap.style.borderRadius = '50%';
+          else if (prst === 'roundRect') wrap.style.borderRadius = '8px';
+          wrap.style.overflow = 'hidden';
+
+          const img = document.createElement('img');
+          img.src = url;
+          img.style.width = '100%';
+          img.style.height = '100%';
+          img.style.objectFit = 'fill';
+          img.style.display = 'block';
+          if (m.flipH || m.flipV) {
+            img.style.transform = `scale(${m.flipH ? -1 : 1}, ${m.flipV ? -1 : 1})`;
+          }
+          wrap.appendChild(img);
+          root.appendChild(wrap);
+          continue;
+        }
+
+        if (tag === 'sp') {
+          const nvSpPr = firstByLocal(node, 'nvSpPr');
+          const ph = nvSpPr ? findDescendantByLocal(nvSpPr, 'ph') : null;
+          // Skip template placeholder shapes on master/layout
+          if (isMasterOrLayout && ph) continue;
+
+          const spPr = firstByLocal(node, 'spPr');
+          const rect = getXfrmRect(firstByLocal(spPr, 'xfrm'));
+          if (!rect) continue;
+          const m = mapCoord(rect);
+
+          const wrap = document.createElement('div');
+          wrap.className = 'pptx-el';
+          wrap.style.left = `${(m.x / slideW) * 100}%`;
+          wrap.style.top = `${(m.y / slideH) * 100}%`;
+          wrap.style.width = `${(m.cx / slideW) * 100}%`;
+          wrap.style.height = `${(m.cy / slideH) * 100}%`;
+
+          const transforms = [];
+          if (m.rot) transforms.push(`rotate(${m.rot}deg)`);
+          if (m.flipH) transforms.push('scaleX(-1)');
+          if (m.flipV) transforms.push('scaleY(-1)');
+          if (transforms.length) wrap.style.transform = transforms.join(' ');
+
+          const prstGeom = firstByLocal(spPr, 'prstGeom');
+          const prst = prstGeom?.getAttribute('prst') || 'rect';
+          const fillCss = extractFillCss(spPr, themeColors, clrMap, ctxRels, mediaCache);
+          if (fillCss) Object.assign(wrap.style, fillCss);
+
+          const lineCss = extractLineCss(firstByLocal(spPr, 'ln'), themeColors, clrMap, scalePxPerPt);
+          if (lineCss) {
+            wrap.style.border = `${lineCss.px}px ${lineCss.style} ${lineCss.color}`;
+          }
+
+          if (prst === 'roundRect') {
+            const minDim = Math.min((m.cx / slideW) * pixelWidth, (m.cy / slideH) * pixelHeight);
+            wrap.style.borderRadius = `${Math.max(2, minDim * 0.14)}px`;
+          } else if (prst === 'ellipse') {
+            wrap.style.borderRadius = '50%';
+          } else if (prst === 'triangle' || prst === 'rtTriangle') {
+            wrap.style.clipPath = prst === 'triangle' ? 'polygon(50% 0%, 0% 100%, 100% 100%)' : 'polygon(0% 0%, 0% 100%, 100% 100%)';
+          } else if (prst === 'diamond') {
+            wrap.style.clipPath = 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)';
+          } else if (prst === 'rightArrow') {
+            wrap.style.clipPath = 'polygon(0% 22%, 62% 22%, 62% 0%, 100% 50%, 62% 100%, 62% 78%, 0% 78%)';
+          } else if (prst === 'leftArrow') {
+            wrap.style.clipPath = 'polygon(100% 22%, 38% 22%, 38% 0%, 0% 50%, 38% 100%, 38% 78%, 100% 78%)';
+          }
+
+          // Text Body
+          const txBody = firstByLocal(node, 'txBody');
+          if (txBody) {
+            const txDiv = renderTextBody(txBody, themeColors, clrMap, scalePxPerPt, ctxRels);
+            if (m.flipH || m.flipV) {
+              // Counter-flip text inside flipped container if any
+              txDiv.style.transform = `scale(${m.flipH ? -1 : 1}, ${m.flipV ? -1 : 1})`;
+            }
+            wrap.appendChild(txDiv);
+          }
+
+          root.appendChild(wrap);
+          continue;
+        }
+
+        if (tag === 'cxnSp') {
+          const spPr = firstByLocal(node, 'spPr');
+          const rect = getXfrmRect(firstByLocal(spPr, 'xfrm'));
+          if (!rect) continue;
+          const m = mapCoord(rect);
+          const lineCss = extractLineCss(firstByLocal(spPr, 'ln'), themeColors, clrMap, scalePxPerPt);
+          const lineEl = document.createElement('div');
+          lineEl.className = 'pptx-el';
+          lineEl.style.left = `${(m.x / slideW) * 100}%`;
+          lineEl.style.top = `${(m.y / slideH) * 100}%`;
+          lineEl.style.width = `${Math.max(0.2, (m.cx / slideW) * 100)}%`;
+          lineEl.style.height = `${Math.max(0.2, (m.cy / slideH) * 100)}%`;
+          lineEl.style.borderTop = `${lineCss ? lineCss.px : 1}px ${lineCss ? lineCss.style : 'solid'} ${lineCss ? lineCss.color : '#64748b'}`;
+          if (m.rot) lineEl.style.transform = `rotate(${m.rot}deg)`;
+          root.appendChild(lineEl);
+          continue;
+        }
+
+        if (tag === 'graphicFrame') {
+          const tbl = findDescendantByLocal(node, 'tbl');
+          const rect = getXfrmRect(firstByLocal(node, 'xfrm'));
+          if (!tbl || !rect) continue;
+          const m = mapCoord(rect);
+
+          const wrap = document.createElement('div');
+          wrap.className = 'pptx-el';
+          wrap.style.left = `${(m.x / slideW) * 100}%`;
+          wrap.style.top = `${(m.y / slideH) * 100}%`;
+          wrap.style.width = `${(m.cx / slideW) * 100}%`;
+          wrap.style.height = `${(m.cy / slideH) * 100}%`;
+
+          const table = document.createElement('table');
+          table.className = 'pptx-table';
+
+          const tblGrid = firstByLocal(tbl, 'tblGrid');
+          const colWidths = tblGrid ? childrenByLocal(tblGrid, 'gridCol').map((c) => parseInt(c.getAttribute('w') || '1', 10)) : [];
+          const totalW = colWidths.reduce((a, b) => a + b, 0) || 1;
+          if (colWidths.length) {
+            const colgroup = document.createElement('colgroup');
+            colWidths.forEach((cw) => {
+              const col = document.createElement('col');
+              col.style.width = `${(cw / totalW) * 100}%`;
+              colgroup.appendChild(col);
+            });
+            table.appendChild(colgroup);
+          }
+
+          const tbody = document.createElement('tbody');
+          const trs = childrenByLocal(tbl, 'tr');
+          const totalH = trs.reduce((a, tr) => a + parseInt(tr.getAttribute('h') || '1', 10), 0) || 1;
+
+          trs.forEach((tr) => {
+            const trEl = document.createElement('tr');
+            const rh = parseInt(tr.getAttribute('h') || '1', 10);
+            trEl.style.height = `${(rh / totalH) * 100}%`;
+            childrenByLocal(tr, 'tc').forEach((tc) => {
+              if (tc.getAttribute('hMerge') === '1' || tc.getAttribute('vMerge') === '1') return;
+              const td = document.createElement('td');
+              const gs = tc.getAttribute('gridSpan');
+              const rs = tc.getAttribute('rowSpan');
+              if (gs && parseInt(gs, 10) > 1) td.colSpan = parseInt(gs, 10);
+              if (rs && parseInt(rs, 10) > 1) td.rowSpan = parseInt(rs, 10);
+
+              const tcPr = firstByLocal(tc, 'tcPr');
+              if (tcPr) {
+                const fc = extractFillCss(tcPr, themeColors, clrMap, ctxRels, mediaCache);
+                if (fc) Object.assign(td.style, fc);
+                const applyBorder = (side, cssProp) => {
+                  const ln = firstByLocal(tcPr, side);
+                  if (ln && !firstByLocal(ln, 'noFill')) {
+                    const lc = extractLineCss(ln, themeColors, clrMap, scalePxPerPt);
+                    if (lc) td.style[cssProp] = `${lc.px}px ${lc.style} ${lc.color}`;
+                  } else if (ln && firstByLocal(ln, 'noFill')) {
+                    td.style[cssProp] = 'none';
+                  } else {
+                    td.style[cssProp] = `${Math.max(0.5, 0.5 * scalePxPerPt)}px solid #cbd5e1`;
+                  }
+                };
+                applyBorder('lnL', 'borderLeft');
+                applyBorder('lnR', 'borderRight');
+                applyBorder('lnT', 'borderTop');
+                applyBorder('lnB', 'borderBottom');
+                const marL = parseInt(tcPr.getAttribute('marL') || '91440', 10) / EMU_PER_PT * scalePxPerPt;
+                const marR = parseInt(tcPr.getAttribute('marR') || '91440', 10) / EMU_PER_PT * scalePxPerPt;
+                const marT = parseInt(tcPr.getAttribute('marT') || '45720', 10) / EMU_PER_PT * scalePxPerPt;
+                const marB = parseInt(tcPr.getAttribute('marB') || '45720', 10) / EMU_PER_PT * scalePxPerPt;
+                td.style.padding = `${marT}px ${marR}px ${marB}px ${marL}px`;
+                const anchor = tcPr.getAttribute('anchor');
+                td.style.verticalAlign = anchor === 't' ? 'top' : anchor === 'b' ? 'bottom' : 'middle';
+              } else {
+                td.style.border = `${Math.max(0.5, 0.5 * scalePxPerPt)}px solid #cbd5e1`;
+                td.style.padding = `${Math.max(1, 3 * scalePxPerPt)}px ${Math.max(2, 5 * scalePxPerPt)}px`;
+              }
+
+              const txBody = firstByLocal(tc, 'txBody');
+              if (txBody) {
+                const txDiv = renderTextBody(txBody, themeColors, clrMap, scalePxPerPt, ctxRels, true);
+                td.appendChild(txDiv);
+              }
+              trEl.appendChild(td);
+            });
+            tbody.appendChild(trEl);
+          });
+          table.appendChild(tbody);
+          wrap.appendChild(table);
+          root.appendChild(wrap);
+        }
+      }
+    };
+
+    // Draw master/layout background shapes if showMasterSp !== "0"
+    const showMaster = doc.documentElement.getAttribute('showMasterSp') !== '0';
+    if (showMaster && masterDoc) {
+      const mTree = findDescendantByLocal(masterDoc.documentElement, 'spTree');
+      renderSpTree(mTree, masterRels, null, true);
+    }
+    if (showMaster && layoutDoc) {
+      const lTree = findDescendantByLocal(layoutDoc.documentElement, 'spTree');
+      renderSpTree(lTree, layoutRels, null, true);
+    }
+    const sTree = findDescendantByLocal(doc.documentElement, 'spTree');
+    renderSpTree(sTree, rels, null, false);
+
+    return root;
+  }
+
+  function renderTextBody(txBody, themeColors, clrMap, scalePxPerPt, ctxRels, insideTableCell = false) {
+    const div = document.createElement('div');
+    div.className = 'pptx-tx';
+    const bodyPr = firstByLocal(txBody, 'bodyPr');
+
+    if (!insideTableCell) {
+      const lIns = parseInt(bodyPr?.getAttribute('lIns') ?? '91440', 10) / EMU_PER_PT * scalePxPerPt;
+      const rIns = parseInt(bodyPr?.getAttribute('rIns') ?? '91440', 10) / EMU_PER_PT * scalePxPerPt;
+      const tIns = parseInt(bodyPr?.getAttribute('tIns') ?? '45720', 10) / EMU_PER_PT * scalePxPerPt;
+      const bIns = parseInt(bodyPr?.getAttribute('bIns') ?? '45720', 10) / EMU_PER_PT * scalePxPerPt;
+      div.style.padding = `${tIns}px ${rIns}px ${bIns}px ${lIns}px`;
+    }
+    const anchor = bodyPr?.getAttribute('anchor');
+    div.style.justifyContent = anchor === 'ctr' ? 'center' : anchor === 'b' ? 'flex-end' : 'flex-start';
+
+    const paras = childrenByLocal(txBody, 'p');
+    let autoNumCounter = 0;
+
+    paras.forEach((p) => {
+      const pEl = document.createElement('div');
+      pEl.className = 'pptx-p';
+      const pPr = firstByLocal(p, 'pPr');
+      const defRPr = pPr ? firstByLocal(pPr, 'defRPr') : null;
+
+      if (pPr) {
+        const algn = pPr.getAttribute('algn');
+        if (algn === 'ctr') pEl.style.textAlign = 'center';
+        else if (algn === 'r') pEl.style.textAlign = 'right';
+        else if (algn === 'just') pEl.style.textAlign = 'justify';
+        else pEl.style.textAlign = 'left';
+
+        const lvl = parseInt(pPr.getAttribute('lvl') || '0', 10);
+        const marLAttr = pPr.getAttribute('marL');
+        if (marLAttr) {
+          pEl.style.paddingLeft = `${(parseInt(marLAttr, 10) / EMU_PER_PT) * scalePxPerPt}px`;
+        } else if (lvl > 0) {
+          pEl.style.paddingLeft = `${lvl * 14 * scalePxPerPt}px`;
+        }
+
+        const indentAttr = pPr.getAttribute('indent');
+        if (indentAttr) {
+          const indPx = (parseInt(indentAttr, 10) / EMU_PER_PT) * scalePxPerPt;
+          if (indPx < 0) pEl.style.textIndent = `${indPx}px`;
+        }
+
+        const spcAft = firstByLocal(pPr, 'spcAft');
+        if (spcAft) {
+          const pts = firstByLocal(spcAft, 'spcPts');
+          if (pts) pEl.style.marginBottom = `${(parseInt(pts.getAttribute('val') || '0', 10) / 100) * scalePxPerPt}px`;
+        }
+        const spcBef = firstByLocal(pPr, 'spcBef');
+        if (spcBef) {
+          const pts = firstByLocal(spcBef, 'spcPts');
+          if (pts) pEl.style.marginTop = `${(parseInt(pts.getAttribute('val') || '0', 10) / 100) * scalePxPerPt}px`;
+        }
+        const lnSpc = firstByLocal(pPr, 'lnSpc');
+        if (lnSpc) {
+          const pct = firstByLocal(lnSpc, 'spcPct');
+          if (pct) pEl.style.lineHeight = `${Math.max(1.0, parseInt(pct.getAttribute('val') || '120000', 10) / 100000)}`;
+        } else {
+          pEl.style.lineHeight = '1.22';
+        }
+      } else {
+        pEl.style.lineHeight = '1.22';
+      }
+
+      // Bullet handling
+      let bulletPrefix = '';
+      if (pPr && !firstByLocal(pPr, 'buNone')) {
+        const buChar = firstByLocal(pPr, 'buChar');
+        const buAuto = firstByLocal(pPr, 'buAutoNum');
+        if (buChar && buChar.getAttribute('char')) {
+          bulletPrefix = `${buChar.getAttribute('char')} `;
+          autoNumCounter = 0;
+        } else if (buAuto) {
+          autoNumCounter += 1;
+          bulletPrefix = `${autoNumCounter}. `;
+        } else {
+          autoNumCounter = 0;
+        }
+      } else {
+        autoNumCounter = 0;
+      }
+
+      const defaultSz = defRPr?.getAttribute('sz') ? parseInt(defRPr.getAttribute('sz'), 10) / 100 : 14;
+      const defaultBold = defRPr?.getAttribute('b') === '1' || defRPr?.getAttribute('b') === 'true';
+      const defaultColor = resolveColorNode(firstByLocal(defRPr, 'solidFill'), themeColors, clrMap) || '#0f172a';
+
+      if (bulletPrefix) {
+        const bSpan = document.createElement('span');
+        bSpan.textContent = bulletPrefix;
+        bSpan.style.fontSize = `${defaultSz * scalePxPerPt}px`;
+        bSpan.style.color = defaultColor;
+        pEl.appendChild(bSpan);
+      }
+
+      let hasText = false;
+      for (const ch of p.children) {
+        if (ch.localName === 'br') {
+          pEl.appendChild(document.createElement('br'));
+          continue;
+        }
+        if (ch.localName === 'r' || ch.localName === 'fld') {
+          const rPr = firstByLocal(ch, 'rPr');
+          const tNode = firstByLocal(ch, 't');
+          if (!tNode) continue;
+          const txt = tNode.textContent || '';
+          if (txt.length) hasText = true;
+
+          const span = document.createElement('span');
+          span.textContent = txt;
+
+          const szPt = rPr?.getAttribute('sz') ? parseInt(rPr.getAttribute('sz'), 10) / 100 : defaultSz;
+          span.style.fontSize = `${Math.max(1, szPt * scalePxPerPt)}px`;
+
+          const b = rPr?.getAttribute('b');
+          if (b === '1' || b === 'true' || (b == null && defaultBold)) span.style.fontWeight = '700';
+          const it = rPr?.getAttribute('i');
+          if (it === '1' || it === 'true') span.style.fontStyle = 'italic';
+          const u = rPr?.getAttribute('u');
+          if (u && u !== 'none') span.style.textDecoration = 'underline';
+          const strike = rPr?.getAttribute('strike');
+          if (strike && strike !== 'noStrike') span.style.textDecoration = (span.style.textDecoration ? span.style.textDecoration + ' ' : '') + 'line-through';
+
+          const solid = firstByLocal(rPr, 'solidFill');
+          const color = solid ? resolveColorNode(solid, themeColors, clrMap) : defaultColor;
+          span.style.color = color;
+
+          const latin = firstByLocal(rPr, 'latin');
+          const ea = firstByLocal(rPr, 'ea');
+          const face = ea?.getAttribute('typeface') || latin?.getAttribute('typeface');
+          if (face && !face.startsWith('+')) {
+            if (/consolas|courier|mono/i.test(face)) {
+              span.style.fontFamily = `"${face}", ui-monospace, Consolas, monospace`;
+            } else {
+              span.style.fontFamily = `"${face}", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+            }
+          }
+          pEl.appendChild(span);
+        }
+      }
+
+      if (!hasText) {
+        pEl.innerHTML = '&nbsp;';
+        pEl.style.fontSize = `${Math.max(2, defaultSz * scalePxPerPt * 0.6)}px`;
+      }
+      div.appendChild(pEl);
+    });
+
+    return div;
+  }
+
+  // =========================================================================
+  // 10. Viewer Controller
+  // =========================================================================
+  function revokeViewerObjectUrls() {
+    for (const u of state.viewer.objectUrls) {
+      try { URL.revokeObjectURL(u); } catch (_) {}
+    }
+    state.viewer.objectUrls = [];
+  }
+
+  function resetViewer() {
+    revokeViewerObjectUrls();
+    state.viewer.slides = [];
+    state.viewer.currentIndex = 0;
+    state.viewer.officeMode = false;
+    state.viewer.currentBuffer = null;
+    $('stageFrame').style.display = 'none';
+    $('stageFrame').innerHTML = '';
+    $('officeWrap').classList.remove('show');
+    $('officeIframe').src = 'about:blank';
+    $('viewerEmpty').style.display = 'block';
+    $('thumbStrip').classList.remove('show');
+    $('thumbStrip').innerHTML = '';
+    $('notesBar').classList.remove('show');
+    $('stagePrev').style.display = 'none';
+    $('stageNext').style.display = 'none';
+    updateViewerToolbarState();
+  }
+
+  function updateViewerToolbarState() {
+    const f = state.selectedFile;
+    const total = state.viewer.slides.length;
+    const hasSlides = total > 0;
+
+    $('viewerFileName').textContent = f ? f.name : '선택된 PPTX 파일 없음';
+    const meta = $('viewerFileMeta');
+    if (f && hasSlides) {
+      const ratio = Math.abs(state.viewer.slideWidthEmu / state.viewer.slideHeightEmu - 16 / 9) < 0.1 ? '16:9' : '4:3';
+      meta.textContent = `${ratio} · ${formatBytes(f.size)}`;
+      meta.style.display = 'inline-block';
+    } else {
+      meta.style.display = 'none';
+    }
+
+    $('btnPrevSlide').disabled = !hasSlides || state.viewer.currentIndex <= 0;
+    $('btnNextSlide').disabled = !hasSlides || state.viewer.currentIndex >= total - 1;
+    $('stagePrev').disabled = !hasSlides || state.viewer.currentIndex <= 0;
+    $('stageNext').disabled = !hasSlides || state.viewer.currentIndex >= total - 1;
+    $('stagePrev').style.display = hasSlides && !state.viewer.officeMode ? 'flex' : 'none';
+    $('stageNext').style.display = hasSlides && !state.viewer.officeMode ? 'flex' : 'none';
+
+    $('slideNumInput').disabled = !hasSlides;
+    $('slideNumInput').max = String(total || 1);
+    $('slideNumInput').value = String(hasSlides ? state.viewer.currentIndex + 1 : 1);
+    $('slideTotalText').textContent = `/ ${total}`;
+
+    $('btnZoomOut').disabled = !hasSlides || state.viewer.officeMode;
+    $('btnZoomFit').disabled = !hasSlides || state.viewer.officeMode;
+    $('btnZoomIn').disabled = !hasSlides || state.viewer.officeMode;
+    $('btnToggleNotes').disabled = !hasSlides;
+    $('btnToggleNotes').classList.toggle('active', state.viewer.showNotes);
+    $('btnReviseFile').disabled = !f;
+    $('btnDownloadCurrent').disabled = !f;
+    $('btnFullscreen').disabled = !hasSlides;
+
+    const canOffice = !!(f && f.inGithub && f.download_url);
+    $('btnToggleOffice').disabled = !canOffice;
+    $('btnToggleOffice').classList.toggle('active', state.viewer.officeMode);
+
+    const pushBtn = $('btnPushCurrent');
+    pushBtn.style.display = (f && f.inLocal && !f.inGithub) ? 'inline-flex' : 'none';
+  }
+
+  function computeSlidePixelWidth() {
+    const stage = $('viewerStage');
+    const padX = 110;
+    const padY = 48;
+    const availW = Math.max(260, stage.clientWidth - padX);
+    const availH = Math.max(180, stage.clientHeight - padY);
+    const aspect = state.viewer.slideWidthEmu / state.viewer.slideHeightEmu;
+    const fitW = Math.min(availW, availH * aspect);
+    return Math.round(state.viewer.fitMode ? fitW : fitW * state.viewer.zoom);
+  }
+
+  function renderCurrentSlide() {
+    const total = state.viewer.slides.length;
+    if (!total) return;
+    if (state.viewer.officeMode) {
+      $('stageFrame').style.display = 'none';
+      $('officeWrap').classList.add('show');
+      updateViewerToolbarState();
+      return;
+    }
+
+    $('officeWrap').classList.remove('show');
+    $('viewerEmpty').style.display = 'none';
+    const frame = $('stageFrame');
+    frame.style.display = 'block';
+
+    const wPx = computeSlidePixelWidth();
+    const hPx = Math.round((wPx * state.viewer.slideHeightEmu) / state.viewer.slideWidthEmu);
+    frame.style.width = `${wPx}px`;
+    frame.style.height = `${hPx}px`;
+    frame.innerHTML = '';
+
+    const slideObj = state.viewer.slides[state.viewer.currentIndex];
+    const rendered = renderPptxSlideToEl(slideObj, state.viewer.slideWidthEmu, state.viewer.slideHeightEmu, wPx);
+    frame.appendChild(rendered);
+
+    // Notes
+    const notesText = slideObj.notes || '';
+    $('notesText').textContent = notesText || '(이 슬라이드에 등록된 발표자 노트가 없습니다.)';
+    $('notesBar').classList.toggle('show', state.viewer.showNotes);
+
+    // Sync active thumbnail
+    const thumbs = $('thumbStrip').querySelectorAll('.thumb-item');
+    thumbs.forEach((t, idx) => {
+      t.classList.toggle('active', idx === state.viewer.currentIndex);
+      if (idx === state.viewer.currentIndex) {
+        t.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      }
+    });
+
+    updateViewerToolbarState();
+  }
+
+  function renderThumbnails() {
+    const strip = $('thumbStrip');
+    strip.innerHTML = '';
+    const total = state.viewer.slides.length;
+    if (!total) {
+      strip.classList.remove('show');
+      return;
+    }
+    strip.classList.add('show');
+    const thumbW = 128;
+    const thumbH = Math.round((thumbW * state.viewer.slideHeightEmu) / state.viewer.slideWidthEmu);
+
+    state.viewer.slides.forEach((s, idx) => {
+      const item = document.createElement('div');
+      item.className = `thumb-item${idx === state.viewer.currentIndex ? ' active' : ''}`;
+      const num = document.createElement('div');
+      num.className = 'thumb-num';
+      num.textContent = String(idx + 1);
+      const box = document.createElement('div');
+      box.className = 'thumb-box';
+      box.style.width = `${thumbW}px`;
+      box.style.height = `${thumbH}px`;
+      box.appendChild(renderPptxSlideToEl(s, state.viewer.slideWidthEmu, state.viewer.slideHeightEmu, thumbW));
+      item.appendChild(num);
+      item.appendChild(box);
+      item.addEventListener('click', () => {
+        state.viewer.currentIndex = idx;
+        state.viewer.officeMode = false;
+        renderCurrentSlide();
+      });
+      strip.appendChild(item);
+    });
+  }
+
+  async function openFileInViewer(entry, preloadedBuffer = null) {
+    state.selectedFile = entry;
+    state.viewer.officeMode = false;
+    state.viewer.fitMode = true;
+    state.viewer.zoom = 1;
+    renderDirectoryList();
+
+    $('viewerEmpty').style.display = 'none';
+    $('stageFrame').style.display = 'block';
+    $('stageFrame').style.width = '520px';
+    $('stageFrame').style.height = '292px';
+    $('stageFrame').innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#334155;font-size:14px;font-weight:600;">${escapeHtml(entry.name)} 불러오는 중…</div>`;
+
+    try {
+      const buf = preloadedBuffer || await resolveFileBuffer(entry);
+      revokeViewerObjectUrls();
+      const parsed = await parsePptxArchive(buf);
+      state.viewer.slides = parsed.slides;
+      state.viewer.slideWidthEmu = parsed.slideW;
+      state.viewer.slideHeightEmu = parsed.slideH;
+      state.viewer.currentIndex = 0;
+      state.viewer.currentBuffer = buf;
+
+      // Update size if missing
+      if (!entry.size) entry.size = buf.byteLength;
+
+      renderThumbnails();
+      renderCurrentSlide();
+    } catch (err) {
+      resetViewer();
+      toast(`PPTX 뷰어 오류 (${entry.name}): ${err.message}`, 'error', 5000);
+    }
+  }
+
+  function gotoSlide(idx) {
+    const total = state.viewer.slides.length;
+    if (!total) return;
+    state.viewer.currentIndex = Math.max(0, Math.min(total - 1, idx));
+    renderCurrentSlide();
+  }
+
+  // =========================================================================
+  // 11. Modals & Event Wiring
+  // =========================================================================
+  function openSettingsModal() {
+    $('cfgOwner').value = state.settings.owner;
+    $('cfgRepo').value = state.settings.repo;
+    $('cfgPath').value = state.settings.path;
+    $('cfgBranch').value = state.settings.branch;
+    $('cfgToken').value = state.token || '';
+    $('cfgSaveToken').checked = !!state.saveToken;
+    $('cfgTestResult').style.display = 'none';
+    $('settingsModal').classList.add('show');
+  }
+
+  function closeModal(id) {
+    $(id).classList.remove('show');
+  }
+
+  function updateEditorPreview() {
+    const base = sanitizeBaseName($('editorFileName').value || 'presentation');
+    const info = getNextPptxFilename(base);
+    $('editorVersionPreview').textContent = info.versionNum === 0
+      ? `${info.filename} (최초)`
+      : `${info.filename} (수정버전 #${info.versionNum})`;
+  }
+
+  function openEditorModal({ title, fileName, content }) {
+    $('editorModalTitle').textContent = title || 'HTML 코드 편집 / 수정버전 생성';
+    $('editorFileName').value = fileName || 'lecture.html';
+    $('editorTextarea').value = content || '';
+    updateEditorPreview();
+    $('editorModal').classList.add('show');
+  }
+
+  function handleUploadedFiles(files) {
+    if (!files || !files.length) return;
+    const file = files[0];
+    if (/\.pptx$/i.test(file.name)) {
+      // Direct PPTX view + save locally
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const buf = reader.result;
+        const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+        await idbPutFile({
+          name: file.name,
+          baseName: sanitizeBaseName(file.name),
+          size: blob.size,
+          blob,
+          updatedAt: Date.now(),
+          syncedToGh: false,
+          repoKey: currentRepoKey()
+        });
+        await loadLocalMeta();
+        mergeAndRenderFiles();
+        const entry = state.mergedFiles.find((f) => f.name === file.name);
+        if (entry) openFileInViewer(entry, buf);
+        toast(`"${file.name}" 파일을 뷰어로 열었습니다.`, 'success', 2800);
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+
+    if (!/\.html?$/i.test(file.name)) {
+      toast('HTML(.html/.htm) 또는 PPTX(.pptx) 파일만 업로드할 수 있습니다.', 'warn');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.pendingHtml = {
+        name: file.name,
+        baseName: sanitizeBaseName(file.name),
+        content: String(reader.result || '')
+      };
+      updatePendingVersionPreview();
+      toast(`"${file.name}" 선택됨 — [PPTX 변환 및 저장]을 눌러 변환하세요.`, 'info', 2800);
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function bindEvents() {
+    // Modal close buttons
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) bd.classList.remove('show');
+      });
+    });
+
+    // Header buttons
+    $('btnSettings').addEventListener('click', openSettingsModal);
+    $('btnEmptySettings').addEventListener('click', openSettingsModal);
+    $('btnPasteHtml').addEventListener('click', () => {
+      openEditorModal({
+        title: 'HTML 코드 직접 붙여넣기 / 변환',
+        fileName: state.pendingHtml ? state.pendingHtml.name : 'lecture_note.html',
+        content: state.pendingHtml ? state.pendingHtml.content : SAMPLE_HTML
+      });
+    });
+
+    // Sample HTML loaders
+    const loadSample = async (autoConvert = false) => {
+      state.pendingHtml = {
+        name: 'sample_lecture.html',
+        baseName: 'sample_lecture',
+        content: SAMPLE_HTML
+      };
+      updatePendingVersionPreview();
+      if (autoConvert) {
+        await runConversion({ htmlContent: SAMPLE_HTML, baseName: 'sample_lecture' });
+      } else {
+        toast('샘플 강의 HTML이 준비되었습니다. [PPTX 변환 및 저장]을 눌러보세요!', 'success', 3000);
+      }
+    };
+    $('btnLoadSample').addEventListener('click', () => loadSample(false));
+    $('btnEmptySample').addEventListener('click', () => loadSample(true));
+
+    // Dropzone & File Input
+    const dz = $('dropzone');
+    const fi = $('htmlFileInput');
+    dz.addEventListener('click', () => fi.click());
+    fi.addEventListener('change', () => {
+      handleUploadedFiles(fi.files);
+      fi.value = '';
+    });
+    ['dragenter', 'dragover'].forEach((ev) => {
+      dz.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); dz.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+      dz.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); dz.classList.remove('dragover'); });
+    });
+    dz.addEventListener('drop', (e) => {
+      handleUploadedFiles(e.dataTransfer.files);
+    });
+
+    $('btnClearHtml').addEventListener('click', () => {
+      state.pendingHtml = null;
+      updatePendingVersionPreview();
+    });
+
+    // Options toggle & persistence
+    $('btnToggleOptions').addEventListener('click', () => {
+      const grid = $('optionsGrid');
+      const open = grid.classList.toggle('open');
+      $('optionsArrow').textContent = open ? '▴' : '▾';
+    });
+    ['optMode', 'optSplit', 'optTheme', 'optVerPattern', 'optAutoGithub', 'optAutoDownload'].forEach((id) => {
+      $(id).addEventListener('change', saveOpts);
+    });
+
+    // Convert button & Edit selected HTML
+    $('btnConvert').addEventListener('click', () => {
+      if (!state.pendingHtml) return;
+      runConversion({
+        htmlContent: state.pendingHtml.content,
+        baseName: state.pendingHtml.baseName
+      });
+    });
+    $('btnEditSelectedHtml').addEventListener('click', () => {
+      if (!state.pendingHtml) return;
+      openEditorModal({
+        title: `HTML 편집 (${state.pendingHtml.name})`,
+        fileName: state.pendingHtml.name,
+        content: state.pendingHtml.content
+      });
+    });
+
+    // Editor Modal
+    $('editorFileName').addEventListener('input', updateEditorPreview);
+    $('btnApplyEditorOnly').addEventListener('click', () => {
+      const fname = ($('editorFileName').value || 'presentation.html').trim();
+      const base = sanitizeBaseName(fname);
+      state.pendingHtml = {
+        name: /\.html?$/i.test(fname) ? fname : `${base}.html`,
+        baseName: base,
+        content: $('editorTextarea').value
+      };
+      updatePendingVersionPreview();
+      closeModal('editorModal');
+      toast('편집된 HTML이 변환 대기열에 반영되었습니다.', 'info', 2500);
+    });
+    $('btnConvertFromEditor').addEventListener('click', async () => {
+      const fname = ($('editorFileName').value || 'presentation.html').trim();
+      const base = sanitizeBaseName(fname);
+      const htmlContent = $('editorTextarea').value;
+      if (!htmlContent.trim()) {
+        toast('HTML 내용을 입력하세요.', 'warn');
+        return;
+      }
+      state.pendingHtml = {
+        name: /\.html?$/i.test(fname) ? fname : `${base}.html`,
+        baseName: base,
+        content: htmlContent
+      };
+      updatePendingVersionPreview();
+      closeModal('editorModal');
+      await runConversion({ htmlContent, baseName: base });
+    });
+
+    // Directory controls
+    $('btnRefreshDir').addEventListener('click', () => refreshDirectory({ silent: false }));
+    $('dirSearch').addEventListener('input', (e) => {
+      state.dirSearch = e.target.value;
+      renderDirectoryList();
+    });
+    $('dirSort').addEventListener('change', (e) => {
+      state.dirSort = e.target.value;
+      renderDirectoryList();
+    });
+    $('btnGroupToggle').addEventListener('click', () => {
+      state.dirSort = state.dirSort === 'group' ? 'name' : 'group';
+      $('dirSort').value = state.dirSort;
+      renderDirectoryList();
+    });
+
+    // Viewer Controls
+    $('btnPrevSlide').addEventListener('click', () => gotoSlide(state.viewer.currentIndex - 1));
+    $('btnNextSlide').addEventListener('click', () => gotoSlide(state.viewer.currentIndex + 1));
+    $('stagePrev').addEventListener('click', () => gotoSlide(state.viewer.currentIndex - 1));
+    $('stageNext').addEventListener('click', () => gotoSlide(state.viewer.currentIndex + 1));
+    $('slideNumInput').addEventListener('change', (e) => {
+      const v = parseInt(e.target.value, 10);
+      if (!Number.isNaN(v)) gotoSlide(v - 1);
+    });
+    $('btnZoomOut').addEventListener('click', () => {
+      state.viewer.fitMode = false;
+      state.viewer.zoom = Math.max(0.4, Math.round((state.viewer.zoom - 0.15) * 100) / 100);
+      renderCurrentSlide();
+    });
+    $('btnZoomIn').addEventListener('click', () => {
+      state.viewer.fitMode = false;
+      state.viewer.zoom = Math.min(2.5, Math.round((state.viewer.zoom + 0.15) * 100) / 100);
+      renderCurrentSlide();
+    });
+    $('btnZoomFit').addEventListener('click', () => {
+      state.viewer.fitMode = true;
+      state.viewer.zoom = 1;
+      renderCurrentSlide();
+    });
+    $('btnToggleNotes').addEventListener('click', () => {
+      state.viewer.showNotes = !state.viewer.showNotes;
+      $('notesBar').classList.toggle('show', state.viewer.showNotes);
+      updateViewerToolbarState();
+      setTimeout(renderCurrentSlide, 20);
+    });
+    $('btnReviseFile').addEventListener('click', async () => {
+      const f = state.selectedFile;
+      if (!f) return;
+      let sourceHtml = '';
+      if (f.inLocal) {
+        const rec = await idbGetFile(f.name);
+        if (rec && rec.sourceHtml) sourceHtml = rec.sourceHtml;
+      }
+      if (!sourceHtml && state.pendingHtml && state.pendingHtml.baseName.toLowerCase() === f.groupBase.toLowerCase()) {
+        sourceHtml = state.pendingHtml.content;
+      }
+      if (!sourceHtml) {
+        toast('이 파일의 원본 HTML이 로컬에 없어 빈 템플릿으로 엽니다. 기존 HTML을 붙여넣어 수정버전을 만들 수 있습니다.', 'warn', 4500);
+        sourceHtml = SAMPLE_HTML;
+      }
+      openEditorModal({
+        title: `수정버전 생성 (기준: ${f.groupBase})`,
+        fileName: `${f.groupBase}.html`,
+        content: sourceHtml
+      });
+    });
+    $('btnPushCurrent').addEventListener('click', () => {
+      if (state.selectedFile) pushLocalEntryToGitHub(state.selectedFile);
+    });
+    $('btnDownloadCurrent').addEventListener('click', () => {
+      if (state.selectedFile) downloadFileEntry(state.selectedFile);
+    });
+    $('btnToggleOffice').addEventListener('click', () => {
+      const f = state.selectedFile;
+      if (!f || !f.download_url) return;
+      state.viewer.officeMode = !state.viewer.officeMode;
+      if (state.viewer.officeMode) {
+        const officeUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(f.download_url)}`;
+        $('officeIframe').src = officeUrl;
+      } else {
+        $('officeIframe').src = 'about:blank';
+      }
+      renderCurrentSlide();
+    });
+    $('btnBackToNativeViewer').addEventListener('click', () => {
+      state.viewer.officeMode = false;
+      $('officeIframe').src = 'about:blank';
+      renderCurrentSlide();
+    });
+    $('btnFullscreen').addEventListener('click', () => {
+      const panel = $('viewerPanel');
+      if (!document.fullscreenElement) panel.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    // Settings Modal
+    $('btnClearToken').addEventListener('click', () => {
+      state.token = '';
+      state.saveToken = false;
+      $('cfgToken').value = '';
+      $('cfgSaveToken').checked = false;
+      try { localStorage.removeItem(TOKEN_KEY); } catch (_) {}
+      toast('저장된 GitHub 토큰을 삭제했습니다.', 'info');
+      refreshDirectory({ silent: true });
+    });
+
+    $('btnTestGithub').addEventListener('click', async () => {
+      const owner = $('cfgOwner').value.trim();
+      const repo = $('cfgRepo').value.trim();
+      const tok = $('cfgToken').value.trim();
+      const box = $('cfgTestResult');
+      box.style.display = 'block';
+      box.className = 'info-box';
+      box.textContent = '연결 확인 중…';
+      try {
+        const h = { 'Accept': 'application/vnd.github+json' };
+        if (tok) h['Authorization'] = `Bearer ${tok}`;
+        const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { headers: h, cache: 'no-store' });
+        if (!res.ok) {
+          box.className = 'info-box warn';
+          box.textContent = `연결 실패 (HTTP ${res.status}). 저장소명·권한·토큰을 확인하세요.`;
+          return;
+        }
+        const data = await res.json();
+        const pushNote = data.permissions?.push
+          ? '쓰기(push) 권한 확인됨!'
+          : (tok ? '저장소 접근 성공 (Fine-grained 토큰인 경우 Contents: Read & write 권한을 확인하세요).' : '공개 저장소 읽기 전용 (토큰 입력 시 저장 가능).');
+        box.className = 'info-box';
+        box.textContent = `성공: ${data.full_name} (기본 브랜치: ${data.default_branch}) — ${pushNote}`;
+      } catch (e) {
+        box.className = 'info-box warn';
+        box.textContent = `네트워크 오류: ${e.message}`;
+      }
+    });
+
+    $('btnSaveSettings').addEventListener('click', async () => {
+      state.settings = {
+        owner: $('cfgOwner').value.trim() || 'ybcho',
+        repo: $('cfgRepo').value.trim() || 'lecture',
+        path: normalizePath($('cfgPath').value || 'data'),
+        branch: $('cfgBranch').value.trim()
+      };
+      state.token = $('cfgToken').value.trim();
+      state.saveToken = $('cfgSaveToken').checked;
+
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+        if (state.saveToken && state.token) localStorage.setItem(TOKEN_KEY, state.token);
+        else localStorage.removeItem(TOKEN_KEY);
+      } catch (_) {}
+
+      closeModal('settingsModal');
+      toast('GitHub 설정이 적용되었습니다.', 'success', 2500);
+      await refreshDirectory({ silent: false });
+    });
+
+    // Keyboard navigation
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!state.viewer.slides.length) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault();
+        gotoSlide(state.viewer.currentIndex + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        gotoSlide(state.viewer.currentIndex - 1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        gotoSlide(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        gotoSlide(state.viewer.slides.length - 1);
+      }
+    });
+
+    // Responsive stage resizing
+    const ro = new ResizeObserver(() => {
+      if (state.viewer.slides.length && !state.viewer.officeMode) {
+        renderCurrentSlide();
+      }
+    });
+    ro.observe($('viewerStage'));
+  }
+
+  // =========================================================================
+  // 12. Bootstrap
+  // =========================================================================
+  loadPersistedConfig();
+  bindEvents();
+  refreshDirectory({ silent: true });
+})();
+</script>
+</body>

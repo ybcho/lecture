@@ -473,7 +473,7 @@
     background: var(--bg-surface);
   }
 
-  /* Single Unified Compact Viewer Top Bar (No Duplicate Info) */
+  /* Single Unified Compact Viewer Top Bar */
   .viewer-topbar {
     padding: 6px 12px;
     background: #ffffff;
@@ -553,22 +553,6 @@
     flex-wrap: wrap;
   }
 
-  .zoom-controls-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: #f8fafc;
-    border: 1px solid var(--border-light);
-    padding: 2px 4px;
-    border-radius: 6px;
-  }
-
-  .zoom-reset-btn {
-    min-width: 50px;
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 700;
-  }
-
   /* Viewer Stage */
   .viewer-stage {
     flex: 1;
@@ -578,38 +562,11 @@
     background: #f8fafc;
   }
 
-  /* Floating Zoom Toast */
-  .viewer-zoom-toast {
-    position: fixed;
-    bottom: 16px;
-    right: 20px;
-    background: rgba(15, 23, 42, 0.88);
-    color: #f8fafc;
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    padding: 5px 12px;
-    border-radius: 7px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    font-weight: 700;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(6px);
-    transition: opacity 0.16s ease, transform 0.16s ease;
-    z-index: 60;
-  }
-
-  .viewer-zoom-toast.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
   /* Folder View (Compact) */
   .folder-view {
     padding: 14px 16px;
     max-width: 980px;
     margin: 0 auto;
-    transform-origin: top left;
   }
 
   .folder-summary-cards {
@@ -674,14 +631,14 @@
     background: #eff6ff;
   }
 
-  /* Image Viewer */
+  /* Image Viewer (Fixed 100% Auto-Fit) */
   .image-viewer-wrap {
     width: 100%;
     height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: auto;
+    overflow: hidden;
     padding: 16px;
     background: #e2e8f0;
   }
@@ -698,16 +655,15 @@
 
   #previewImg {
     margin: auto;
-    flex-shrink: 0;
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
-    transition: width 0.1s ease-out, height 0.1s ease-out, transform 0.15s ease;
+    transition: transform 0.15s ease;
     box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
     pointer-events: none;
   }
 
-  /* Video & Audio Viewer */
+  /* Video & Audio Viewer (Fixed 100% Auto-Fit) */
   .media-viewer-wrap {
     width: 100%;
     height: 100%;
@@ -722,13 +678,11 @@
   }
 
   .media-viewer-wrap.video-mode {
-    align-items: stretch;
-    justify-content: flex-start;
+    overflow: hidden;
   }
 
   .preview-video {
     margin: auto;
-    flex-shrink: 0;
     max-width: 100%;
     max-height: 100%;
     width: auto;
@@ -737,7 +691,6 @@
     background: #000000;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     outline: none;
-    transition: width 0.1s ease-out, height 0.1s ease-out;
   }
 
   .audio-player-card {
@@ -768,46 +721,24 @@
     font-size: 13px;
   }
 
-  /* Scalable Frame Viewport (HTML & PDF Zoom + Ctrl+Wheel Support) */
-  .scalable-frame-viewport {
+  /* Frame Viewport (HTML & PDF Fixed 100% Fit) */
+  .frame-viewport {
     width: 100%;
     height: 100%;
-    overflow: auto;
+    overflow: hidden;
     position: relative;
     background: #525659;
   }
 
-  .scalable-frame-viewport.html-bg {
+  .frame-viewport.html-bg {
     background: #ffffff;
   }
 
-  .scalable-frame-spacer {
-    width: 100%;
-    height: 100%;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .scalable-iframe {
+  .viewer-iframe {
     width: 100%;
     height: 100%;
     border: none;
     display: block;
-    transform-origin: 0 0;
-  }
-
-  /* Transparent Ctrl+Wheel Capture Shield over Iframes/PDFs */
-  .ctrl-wheel-shield {
-    position: fixed;
-    inset: 0;
-    z-index: 45;
-    pointer-events: none;
-    background: transparent;
-  }
-
-  body.ctrl-key-held .ctrl-wheel-shield {
-    pointer-events: auto;
-    cursor: zoom-in;
   }
 
   /* Code / Text Viewer */
@@ -1089,9 +1020,8 @@
       <button type="button" class="resizer-toggle-btn" id="resizerToggleBtn" title="파일 트리 숨기기">◀</button>
     </div>
 
-    <!-- Right Compact Viewer Pane -->
+    <!-- Right Compact Viewer Pane (Fixed 100% Auto-Fit) -->
     <main class="main-pane">
-      <!-- Single Compact Top Bar: Selected File Name, Format Category, File Size on Left + Format Controls & Universal Zoom on Right -->
       <div class="viewer-topbar" id="viewerTopbar">
         <div class="viewer-topbar-left">
           <button type="button" class="btn btn-light" id="toggleSidebarBtn" title="왼쪽 파일 트리 열기/숨기기 (Ctrl+\)">◀ 트리 숨기기</button>
@@ -1106,23 +1036,12 @@
 
         <div class="viewer-topbar-right">
           <div class="format-controls-group" id="formatControls"></div>
-          <div class="zoom-controls-group" title="확대 / 축소 (Ctrl + 마우스휠, 단축키: + / - / 0)">
-            <button type="button" class="btn btn-light" id="globalZoomOutBtn" title="축소 (-)">🔍 -</button>
-            <button type="button" class="btn btn-light zoom-reset-btn" id="globalZoomResetBtn" title="기본 크기 (100% · 단축키: 0)">100%</button>
-            <button type="button" class="btn btn-light" id="globalZoomInBtn" title="확대 (+)">🔍 +</button>
-          </div>
-        </div>     
+        </div>
       </div>
 
       <div class="viewer-stage" id="viewerStage"></div>
     </main>
   </div>
-
-  <!-- Ctrl+Wheel Capture Shield for Iframes / PDFs -->
-  <div class="ctrl-wheel-shield" id="ctrlWheelShield"></div>
-
-  <!-- Floating Zoom Indicator Toast -->
-  <div class="viewer-zoom-toast" id="viewerZoomToast">🔍 100%</div>
 
 <script>
 (function () {
@@ -1167,25 +1086,9 @@
     }
   }, true);
 
-  function syncCtrlKeyClass(isHeld) {
-    document.body.classList.toggle('ctrl-key-held', Boolean(isHeld));
-  }
-
-  window.addEventListener('keyup', (e) => {
-    if (!e.ctrlKey && !e.metaKey) syncCtrlKeyClass(false);
-  }, true);
-
-  window.addEventListener('blur', () => syncCtrlKeyClass(false), true);
-
-  window.addEventListener('mousemove', (e) => {
-    syncCtrlKeyClass(e.ctrlKey || e.metaKey);
-  }, { passive: true, capture: true });
-
   document.addEventListener('keydown', (e) => {
     const key = (e.key || '').toLowerCase();
     const ctrlOrCmd = e.ctrlKey || e.metaKey;
-
-    if (ctrlOrCmd) syncCtrlKeyClass(true);
 
     // Block F12 (DevTools)
     if (e.key === 'F12' || e.keyCode === 123) {
@@ -1221,28 +1124,6 @@
       e.preventDefault();
       setSidebarCollapsed(!repoState.sidebarCollapsed);
       return false;
-    }
-
-    // Universal Viewer Zoom Shortcuts (+ / - / 0 or Ctrl + +/-/0)
-    if (!isEditableTarget(e.target)) {
-      if (e.key === '+' || e.key === '=') {
-        e.preventDefault();
-        e.stopPropagation();
-        adjustViewerZoom(0.2);
-        return false;
-      }
-      if (e.key === '-' || e.key === '_') {
-        e.preventDefault();
-        e.stopPropagation();
-        adjustViewerZoom(-0.2);
-        return false;
-      }
-      if (e.key === '0') {
-        e.preventDefault();
-        e.stopPropagation();
-        setViewerZoomExact(1.0);
-        return false;
-      }
     }
   }, true);
 
@@ -1301,10 +1182,9 @@
   }
 
   /* ============================================================================
-   * 2. Encapsulated Repository State & Universal Zoom Engine
+   * 2. Encapsulated Repository State
    * ============================================================================ */
   const DEFAULT_REPO_URL = 'https://ybcho.github.io/lecture/';
-
   const _nodeSecretMap = new WeakMap();
 
   const repoState = {
@@ -1319,81 +1199,12 @@
     activeObjectUrls: [],
     sidebarWidth: 280,
     sidebarCollapsed: false,
-    viewerZoom: 1.0,
     imageRotate: 0,
     imageChecker: false,
     mdMode: 'rendered',
     pptxSlideIdx: 0,
     xlsxSheetIdx: 0,
-    applyActiveZoom: null,
     viewerCleanup: null
-  };
-
-  let zoomToastTimer = null;
-  function showViewerZoomToast(pct) {
-    const toastEl = document.getElementById('viewerZoomToast');
-    if (!toastEl) return;
-    toastEl.textContent = `🔍 ${pct}%`;
-    toastEl.classList.add('visible');
-    clearTimeout(zoomToastTimer);
-    zoomToastTimer = setTimeout(() => {
-      toastEl.classList.remove('visible');
-    }, 1050);
-  }
-
-  function updateGlobalZoomButtonText() {
-    const btn = document.getElementById('globalZoomResetBtn');
-    if (btn) {
-      btn.textContent = `${Math.round(repoState.viewerZoom * 100)}%`;
-    }
-  }
-
-  function setViewerZoomExact(nextZoom, clientX, clientY, showToast = true) {
-    const clamped = Math.min(4.0, Math.max(0.25, Math.round(nextZoom * 100) / 100));
-    repoState.viewerZoom = clamped;
-    updateGlobalZoomButtonText();
-
-    if (typeof repoState.applyActiveZoom === 'function') {
-      repoState.applyActiveZoom(clamped, clientX, clientY);
-    }
-    if (showToast) {
-      showViewerZoomToast(Math.round(clamped * 100));
-    }
-  }
-
-  function adjustViewerZoom(delta, clientX, clientY, showToast = true) {
-    setViewerZoomExact(repoState.viewerZoom + delta, clientX, clientY, showToast);
-  }
-
-  // Global Zoom Buttons
-  document.getElementById('globalZoomOutBtn').addEventListener('click', () => adjustViewerZoom(-0.2));
-  document.getElementById('globalZoomResetBtn').addEventListener('click', () => setViewerZoomExact(1.0));
-  document.getElementById('globalZoomInBtn').addEventListener('click', () => adjustViewerZoom(0.2));
-
-  // Global Ctrl + Mouse Wheel over Viewer Stage & Ctrl Wheel Shield
-  function handleViewerCtrlWheel(e) {
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const step = Math.abs(e.deltaY) < 40 ? 0.05 : 0.1;
-    const delta = e.deltaY < 0 ? step : -step;
-    adjustViewerZoom(delta, e.clientX, e.clientY, true);
-  }
-
-  document.getElementById('viewerStage').addEventListener('wheel', handleViewerCtrlWheel, { passive: false, capture: true });
-  document.getElementById('ctrlWheelShield').addEventListener('wheel', handleViewerCtrlWheel, { passive: false, capture: true });
-
-  // Bridge for events occurring inside embedded HTML iframe
-  window.__onChildFrameWheel = function (deltaY, clientX, clientY) {
-    const step = Math.abs(deltaY) < 40 ? 0.05 : 0.1;
-    const delta = deltaY < 0 ? step : -step;
-    adjustViewerZoom(delta, clientX, clientY, true);
-  };
-
-  window.__onChildFrameZoomKey = function (action) {
-    if (action === 'in') adjustViewerZoom(0.2);
-    else if (action === 'out') adjustViewerZoom(-0.2);
-    else if (action === 'reset') setViewerZoomExact(1.0);
   };
 
   function trackObjectUrl(url) {
@@ -1849,7 +1660,7 @@
   }
 
   /* ============================================================================
-   * 7. File Content Fetching & Universal Multi-Format Viewers
+   * 7. File Content Fetching & Universal Multi-Format Viewers (Fixed 100% Auto-Fit)
    * ============================================================================ */
   function formatBytes(bytes) {
     if (!bytes || bytes === 0) return '0 B';
@@ -1857,18 +1668,6 @@
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
-  }
-
-  function formatDuration(seconds) {
-    if (!Number.isFinite(seconds) || seconds < 0) return '--:--';
-    const total = Math.floor(seconds);
-    const hrs = Math.floor(total / 3600);
-    const mins = Math.floor((total % 3600) / 60);
-    const secs = total % 60;
-    if (hrs > 0) {
-      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    }
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
 
   async function fetchFileBytes(node) {
@@ -1899,92 +1698,13 @@
     return new TextDecoder('utf-8').decode(bytes);
   }
 
-  /* Helper: Attach CSS zoom to standard block/table elements */
-  function bindElementZoom(getEl) {
-    repoState.applyActiveZoom = (z) => {
-      const el = getEl();
-      if (el) {
-        el.style.zoom = String(z);
-      }
-    };
-  }
-
-  /* Helper: Scalable Iframe Viewport (Used by both HTML & PDF viewers) */
-  function mountScalableIframe(stageEl, { isHtml = false } = {}) {
+  function mountIframe(stageEl, { isHtml = false } = {}) {
     stageEl.innerHTML = `
-      <div class="scalable-frame-viewport ${isHtml ? 'html-bg' : ''}" id="frameViewport">
-        <div class="scalable-frame-spacer" id="frameSpacer">
-          <iframe class="scalable-iframe" id="activeFrame" ${isHtml ? 'sandbox="allow-scripts allow-same-origin"' : ''}></iframe>
-        </div>
+      <div class="frame-viewport ${isHtml ? 'html-bg' : ''}">
+        <iframe class="viewer-iframe" id="activeFrame" ${isHtml ? 'sandbox="allow-scripts allow-same-origin"' : ''}></iframe>
       </div>
     `;
-
-    const viewport = document.getElementById('frameViewport');
-    const spacer = document.getElementById('frameSpacer');
-    const iframe = document.getElementById('activeFrame');
-
-    const applyFrameZoom = (z, clientX, clientY) => {
-      if (!document.body.contains(viewport) || !document.body.contains(iframe)) return;
-
-      const prevScrollW = viewport.scrollWidth;
-      const prevScrollH = viewport.scrollHeight;
-      const rect = viewport.getBoundingClientRect();
-      const relX = clientX !== undefined ? (clientX - rect.left + viewport.scrollLeft) / Math.max(1, prevScrollW) : 0.5;
-      const relY = clientY !== undefined ? (clientY - rect.top + viewport.scrollTop) / Math.max(1, prevScrollH) : 0.5;
-
-      const W = Math.max(200, viewport.clientWidth);
-      const H = Math.max(150, viewport.clientHeight);
-
-      if (Math.abs(z - 1) < 0.005) {
-        spacer.style.width = '100%';
-        spacer.style.height = '100%';
-        iframe.style.width = '100%';
-        iframe.style.height = '100%';
-        iframe.style.transform = 'none';
-      } else if (z > 1) {
-        spacer.style.width = `${Math.round(W * z)}px`;
-        spacer.style.height = `${Math.round(H * z)}px`;
-        iframe.style.width = `${W}px`;
-        iframe.style.height = `${H}px`;
-        iframe.style.transform = `scale(${z})`;
-      } else {
-        spacer.style.width = `${W}px`;
-        spacer.style.height = `${H}px`;
-        iframe.style.width = `${Math.round(W / z)}px`;
-        iframe.style.height = `${Math.round(H / z)}px`;
-        iframe.style.transform = `scale(${z})`;
-      }
-
-      if (clientX !== undefined) {
-        requestAnimationFrame(() => {
-          if (!document.body.contains(viewport)) return;
-          const newW = viewport.scrollWidth;
-          const newH = viewport.scrollHeight;
-          if (newW > viewport.clientWidth) {
-            viewport.scrollLeft = Math.max(0, relX * newW - (clientX - rect.left));
-          }
-          if (newH > viewport.clientHeight) {
-            viewport.scrollTop = Math.max(0, relY * newH - (clientY - rect.top));
-          }
-        });
-      }
-    };
-
-    repoState.applyActiveZoom = applyFrameZoom;
-
-    let ro = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => applyFrameZoom(repoState.viewerZoom));
-      ro.observe(viewport);
-    }
-
-    const prevCleanup = repoState.viewerCleanup;
-    repoState.viewerCleanup = () => {
-      if (typeof prevCleanup === 'function') prevCleanup();
-      if (ro) ro.disconnect();
-    };
-
-    return iframe;
+    return document.getElementById('activeFrame');
   }
 
   async function selectNode(node) {
@@ -1993,14 +1713,11 @@
       try { repoState.viewerCleanup(); } catch (_) {}
       repoState.viewerCleanup = null;
     }
-    repoState.applyActiveZoom = null;
 
     repoState.selectedNode = node;
-    repoState.viewerZoom = 1.0;
     repoState.imageRotate = 0;
     repoState.pptxSlideIdx = 0;
     repoState.xlsxSheetIdx = 0;
-    updateGlobalZoomButtonText();
 
     const badgeInfo = getExtBadgeInfo(node);
     const detailIconEl = document.getElementById('detailIcon');
@@ -2083,7 +1800,7 @@
     }
 
     stageEl.innerHTML = `
-      <div class="folder-view" id="folderViewRoot">
+      <div class="folder-view">
         <div class="folder-summary-cards">
           <div class="summary-card"><div class="summary-label">현재 폴더</div><div class="summary-val" style="font-size:14px;">${escapeHtml(folderNode.name)}</div></div>
           <div class="summary-card"><div class="summary-label">하위 폴더</div><div class="summary-val">${subFolders}</div></div>
@@ -2098,8 +1815,6 @@
       </div>
     `;
 
-    bindElementZoom(() => document.getElementById('folderViewRoot'));
-
     stageEl.querySelectorAll('#folderTableBody tr[data-idx]').forEach(tr => {
       tr.addEventListener('click', () => {
         const target = folderNode.children[Number(tr.dataset.idx)];
@@ -2112,7 +1827,7 @@
     });
   }
 
-  /* 1. Image Viewer (Integrated with Universal Zoom & Ctrl+Wheel) */
+  /* 1. Image Viewer (Fixed 100% Auto-Fit) */
   async function renderImageViewer(node, formatControlsEl, stageEl) {
     const bytes = await fetchFileBytes(node);
     const ext = node.name.split('.').pop().toLowerCase();
@@ -2128,60 +1843,35 @@
     const img = document.getElementById('previewImg');
     const wrap = document.getElementById('imgWrap');
 
-    const applyImageTransform = (z, clientX, clientY) => {
+    const applyImageFit = () => {
       if (!document.body.contains(img) || !document.body.contains(wrap)) return;
-
-      const prevW = wrap.scrollWidth;
-      const prevH = wrap.scrollHeight;
-      const rect = wrap.getBoundingClientRect();
-      const relX = clientX !== undefined ? (clientX - rect.left + wrap.scrollLeft) / Math.max(1, prevW) : 0.5;
-      const relY = clientY !== undefined ? (clientY - rect.top + wrap.scrollTop) / Math.max(1, prevH) : 0.5;
-
       const nw = img.naturalWidth || 0;
       const nh = img.naturalHeight || 0;
       if (nw > 0 && nh > 0) {
+        const isRotated90 = repoState.imageRotate % 180 !== 0;
+        const effW = isRotated90 ? nh : nw;
+        const effH = isRotated90 ? nw : nh;
         const availW = Math.max(120, wrap.clientWidth - 32);
         const availH = Math.max(120, wrap.clientHeight - 32);
-        const fitScale = Math.min(availW / nw, availH / nh, 1);
-        const targetW = Math.max(32, Math.round(nw * fitScale * z));
-        const targetH = Math.max(32, Math.round(nh * fitScale * z));
-
-        img.style.maxWidth = 'none';
-        img.style.maxHeight = 'none';
-        img.style.width = `${targetW}px`;
-        img.style.height = `${targetH}px`;
+        const fitScale = Math.min(availW / effW, availH / effH, 1);
+        img.style.width = `${Math.max(32, Math.round(nw * fitScale))}px`;
+        img.style.height = `${Math.max(32, Math.round(nh * fitScale))}px`;
       }
       img.style.transform = `rotate(${repoState.imageRotate}deg)`;
-
-      if (clientX !== undefined) {
-        requestAnimationFrame(() => {
-          if (!document.body.contains(wrap)) return;
-          const newW = wrap.scrollWidth;
-          const newH = wrap.scrollHeight;
-          if (newW > wrap.clientWidth) {
-            wrap.scrollLeft = Math.max(0, relX * newW - (clientX - rect.left));
-          }
-          if (newH > wrap.clientHeight) {
-            wrap.scrollTop = Math.max(0, relY * newH - (clientY - rect.top));
-          }
-        });
-      }
     };
 
-    repoState.applyActiveZoom = applyImageTransform;
-
-    img.onload = () => applyImageTransform(repoState.viewerZoom);
+    img.onload = applyImageFit;
 
     let ro = null;
     if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => applyImageTransform(repoState.viewerZoom));
+      ro = new ResizeObserver(applyImageFit);
       ro.observe(wrap);
     }
     repoState.viewerCleanup = () => { if (ro) ro.disconnect(); };
 
     document.getElementById('imgRotateBtn').onclick = () => {
       repoState.imageRotate = (repoState.imageRotate + 90) % 360;
-      applyImageTransform(repoState.viewerZoom);
+      applyImageFit();
     };
     document.getElementById('imgCheckerBtn').onclick = (e) => {
       repoState.imageChecker = !repoState.imageChecker;
@@ -2190,7 +1880,7 @@
     };
   }
 
-  /* 1-B. Video Viewer (MP4 / WebM / MOV / OGV Streaming + Universal Zoom & Ctrl+Wheel) */
+  /* 1-B. Video Viewer (Fixed 100% Auto-Fit) */
   function getVideoMimeType(filename) {
     const ext = (filename.split('.').pop() || '').toLowerCase();
     const mimeMap = {
@@ -2256,68 +1946,11 @@
       </div>
     `;
 
-    const mediaWrap = document.getElementById('mediaWrap');
     const videoEl = document.getElementById('previewVideo');
     const playPauseBtn = document.getElementById('vidPlayPauseBtn');
     const muteBtn = document.getElementById('vidMuteBtn');
     const loopBtn = document.getElementById('vidLoopBtn');
     const speedSelect = document.getElementById('vidSpeedSelect');
-
-    function applyVideoSize(z, clientX, clientY) {
-      if (!document.body.contains(videoEl) || !document.body.contains(mediaWrap)) return;
-
-      const prevW = mediaWrap.scrollWidth;
-      const prevH = mediaWrap.scrollHeight;
-      const rect = mediaWrap.getBoundingClientRect();
-      const relX = clientX !== undefined ? (clientX - rect.left + mediaWrap.scrollLeft) / Math.max(1, prevW) : 0.5;
-      const relY = clientY !== undefined ? (clientY - rect.top + mediaWrap.scrollTop) / Math.max(1, prevH) : 0.5;
-
-      const pct = Math.round(z * 100);
-      const vw = videoEl.videoWidth;
-      const vh = videoEl.videoHeight;
-      if (vw > 0 && vh > 0) {
-        const availW = Math.max(160, mediaWrap.clientWidth - 32);
-        const availH = Math.max(120, mediaWrap.clientHeight - 32);
-        const fitScale = Math.min(availW / vw, availH / vh, 1);
-        const targetW = Math.max(120, Math.round(vw * fitScale * z));
-        const targetH = Math.max(68, Math.round(vh * fitScale * z));
-
-        videoEl.style.maxWidth = 'none';
-        videoEl.style.maxHeight = 'none';
-        videoEl.style.width = `${targetW}px`;
-        videoEl.style.height = `${targetH}px`;
-      } else {
-        videoEl.style.maxWidth = z <= 1 ? `${pct}%` : 'none';
-        videoEl.style.maxHeight = z <= 1 ? `${pct}%` : 'none';
-        videoEl.style.width = z > 1 ? `${pct}%` : 'auto';
-        videoEl.style.height = 'auto';
-      }
-
-      if (clientX !== undefined) {
-        requestAnimationFrame(() => {
-          if (!document.body.contains(mediaWrap)) return;
-          const newW = mediaWrap.scrollWidth;
-          const newH = mediaWrap.scrollHeight;
-          if (newW > mediaWrap.clientWidth) {
-            mediaWrap.scrollLeft = Math.max(0, relX * newW - (clientX - rect.left));
-          }
-          if (newH > mediaWrap.clientHeight) {
-            mediaWrap.scrollTop = Math.max(0, relY * newH - (clientY - rect.top));
-          }
-        });
-      }
-    }
-
-    repoState.applyActiveZoom = applyVideoSize;
-
-    let resizeObserver = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => applyVideoSize(repoState.viewerZoom));
-      resizeObserver.observe(mediaWrap);
-    }
-    repoState.viewerCleanup = () => {
-      if (resizeObserver) resizeObserver.disconnect();
-    };
 
     let candidateIdx = 0;
     let blobFallbackTried = false;
@@ -2325,10 +1958,6 @@
     videoEl.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       e.stopPropagation();
-    });
-
-    videoEl.addEventListener('loadedmetadata', () => {
-      applyVideoSize(repoState.viewerZoom);
     });
 
     videoEl.addEventListener('play', () => { playPauseBtn.textContent = '⏸ 일시정지'; });
@@ -2415,21 +2044,19 @@
 
     stageEl.innerHTML = `
       <div class="media-viewer-wrap">
-        <div class="audio-player-card" id="audioCard">
+        <div class="audio-player-card">
           <div style="font-size:36px;">🎧</div>
           <div style="font-size:14px; font-weight:800; text-align:center; word-break:break-all;">${escapeHtml(node.name)}</div>
           <audio id="previewAudio" controls controlsList="nodownload" style="width:100%;" src="${srcUrl}"></audio>
         </div>
       </div>
     `;
-
-    bindElementZoom(() => document.getElementById('audioCard'));
   }
 
   /* Binary File Info Viewer */
   function renderBinaryInfoViewer(node, stageEl) {
     stageEl.innerHTML = `
-      <div id="binaryCard" style="padding:32px 20px; max-width:480px; margin:20px auto; background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; text-align:center;">
+      <div style="padding:32px 20px; max-width:480px; margin:20px auto; background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; text-align:center;">
         <div style="font-size:36px; margin-bottom:10px;">📦</div>
         <h3 style="font-size:15px; margin-bottom:6px;">${escapeHtml(node.name)}</h3>
         <p style="font-size:13px; color:#475569; line-height:1.55;">
@@ -2437,17 +2064,16 @@
         </p>
       </div>
     `;
-    bindElementZoom(() => document.getElementById('binaryCard'));
   }
 
-  /* 2. HTML Viewer (Direct Live Preview + Universal Zoom & Ctrl+Wheel, Mode Toolbar Removed) */
+  /* 2. HTML Viewer (Fixed 100% Fit) */
   function prepareProtectedPreviewHtml(htmlStr, node) {
     const pagesUrl = getSecret(node).pagesUrl;
     const baseTag = pagesUrl && !/<base\s/i.test(htmlStr)
       ? `<base href="${pagesUrl.replace(/[^\/]*$/, '')}">`
       : '';
 
-    const guardHead = `${baseTag}<style>*{-webkit-user-select:none!important;user-select:none!important;}@media print{html,body{display:none!important;}}</style><script>(function(){document.addEventListener('contextmenu',function(e){e.preventDefault();},true);document.addEventListener('copy',function(e){e.preventDefault();},true);document.addEventListener('cut',function(e){e.preventDefault();},true);document.addEventListener('dragstart',function(e){e.preventDefault();},true);document.addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey){e.preventDefault();e.stopPropagation();if(window.parent&&typeof window.parent.__onChildFrameWheel==='function'){var r=window.frameElement?window.frameElement.getBoundingClientRect():{left:0,top:0};window.parent.__onChildFrameWheel(e.deltaY,r.left+e.clientX,r.top+e.clientY);}}},{passive:false,capture:true});document.addEventListener('keydown',function(e){var k=(e.key||'').toLowerCase(),c=e.ctrlKey||e.metaKey;if(e.key==='F12'||e.keyCode===123||(e.ctrlKey&&e.shiftKey&&['i','j','c','k'].indexOf(k)!==-1)||(e.metaKey&&e.altKey&&['i','j','c','u'].indexOf(k)!==-1)||(c&&['u','s','p','c','x','a'].indexOf(k)!==-1)){e.preventDefault();e.stopPropagation();return;}if(window.parent&&typeof window.parent.__onChildFrameZoomKey==='function'){if(e.key==='+'||e.key==='='){e.preventDefault();window.parent.__onChildFrameZoomKey('in');}else if(e.key==='-'||e.key==='_'){e.preventDefault();window.parent.__onChildFrameZoomKey('out');}else if(e.key==='0'){e.preventDefault();window.parent.__onChildFrameZoomKey('reset');}}},true);})();<\/script>`;
+    const guardHead = `${baseTag}<style>*{-webkit-user-select:none!important;user-select:none!important;}@media print{html,body{display:none!important;}}</style><script>(function(){document.addEventListener('contextmenu',function(e){e.preventDefault();},true);document.addEventListener('copy',function(e){e.preventDefault();},true);document.addEventListener('cut',function(e){e.preventDefault();},true);document.addEventListener('dragstart',function(e){e.preventDefault();},true);document.addEventListener('keydown',function(e){var k=(e.key||'').toLowerCase(),c=e.ctrlKey||e.metaKey;if(e.key==='F12'||e.keyCode===123||(e.ctrlKey&&e.shiftKey&&['i','j','c','k'].indexOf(k)!==-1)||(e.metaKey&&e.altKey&&['i','j','c','u'].indexOf(k)!==-1)||(c&&['u','s','p','c','x','a'].indexOf(k)!==-1)){e.preventDefault();e.stopPropagation();}},true);})();<\/script>`;
 
     if (/<head[^>]*>/i.test(htmlStr)) {
       return htmlStr.replace(/<head[^>]*>/i, (m) => `${m}${guardHead}`);
@@ -2458,16 +2084,16 @@
   async function renderHtmlViewer(node, stageEl) {
     const htmlCode = await fetchFileText(node);
     const previewHtml = prepareProtectedPreviewHtml(htmlCode, node);
-    const iframe = mountScalableIframe(stageEl, { isHtml: true });
+    const iframe = mountIframe(stageEl, { isHtml: true });
     iframe.srcdoc = previewHtml;
   }
 
-  /* 3. PDF Viewer (With Universal Zoom & Ctrl+Wheel) */
+  /* 3. PDF Viewer (Fixed 100% Fit) */
   async function renderPdfViewer(node, stageEl) {
     const bytes = await fetchFileBytes(node);
     const blobUrl = trackObjectUrl(URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })));
-    const iframe = mountScalableIframe(stageEl, { isHtml: false });
-    iframe.src = `${blobUrl}#toolbar=0&navpanes=0`;
+    const iframe = mountIframe(stageEl, { isHtml: false });
+    iframe.src = `${blobUrl}#toolbar=0&navpanes=0&view=Fit`;
   }
 
   /* 4. HWPX Viewer (KS X 6101 XML Extractor) */
@@ -2531,14 +2157,12 @@
 
     stageEl.innerHTML = `
       <div class="doc-paper-wrap">
-        <article class="doc-paper" id="docPaperEl">
+        <article class="doc-paper">
           <h1>${escapeHtml(node.name)}</h1>
           ${htmlBody}
         </article>
       </div>
     `;
-
-    bindElementZoom(() => document.getElementById('docPaperEl'));
   }
 
   /* 5. DOCX Viewer (word/document.xml Parser) */
@@ -2599,11 +2223,9 @@
 
     stageEl.innerHTML = `
       <div class="doc-paper-wrap">
-        <article class="doc-paper" id="docPaperEl">${htmlBody || '<p>문서 내용이 비어 있습니다.</p>'}</article>
+        <article class="doc-paper">${htmlBody || '<p>문서 내용이 비어 있습니다.</p>'}</article>
       </div>
     `;
-
-    bindElementZoom(() => document.getElementById('docPaperEl'));
   }
 
   /* 6. PPTX Slide Deck Viewer */
@@ -2668,7 +2290,7 @@
         <div class="pptx-workspace">
           <div class="pptx-thumbs">${thumbsHtml}</div>
           <div class="pptx-stage">
-            <div class="pptx-slide-card" id="pptxSlideCard" style="zoom:${repoState.viewerZoom};">
+            <div class="pptx-slide-card">
               <div>
                 <div class="pptx-slide-title">${escapeHtml(curr.title)}</div>
                 <div class="pptx-slide-body">${bodyLinesHtml}</div>
@@ -2680,8 +2302,6 @@
           </div>
         </div>
       `;
-
-      bindElementZoom(() => document.getElementById('pptxSlideCard'));
 
       stageEl.querySelectorAll('.pptx-thumb-item').forEach(el => {
         el.onclick = () => { repoState.pptxSlideIdx = Number(el.dataset.sidx); drawSlide(); };
@@ -2810,15 +2430,13 @@
         <div class="xlsx-wrap">
           <div class="xlsx-sheet-tabs">${tabsHtml}</div>
           <div class="xlsx-grid-scroll">
-            <table class="xlsx-table" id="xlsxTableEl" style="zoom:${repoState.viewerZoom};">
+            <table class="xlsx-table">
               <thead><tr>${colHeaders}</tr></thead>
               <tbody>${bodyRowsHtml}</tbody>
             </table>
           </div>
         </div>
       `;
-
-      bindElementZoom(() => document.getElementById('xlsxTableEl'));
 
       stageEl.querySelectorAll('.xlsx-tab').forEach(btn => {
         btn.onclick = () => { repoState.xlsxSheetIdx = Number(btn.dataset.shidx); drawSheet(); };
@@ -2865,12 +2483,10 @@
           .replace(/`([^`]+)`/g, '<code style="background:#f1f5f9;padding:2px 5px;border-radius:4px;font-family:JetBrains Mono,monospace;">$1</code>')
           .replace(/^- (.*$)/gim, '<li>$1</li>')
           .replace(/\n/g, '<br>');
-        stageEl.innerHTML = `<div class="doc-paper-wrap"><article class="doc-paper" id="zoomableTextTarget" style="zoom:${repoState.viewerZoom};">${rendered}</article></div>`;
+        stageEl.innerHTML = `<div class="doc-paper-wrap"><article class="doc-paper">${rendered}</article></div>`;
       } else {
-        stageEl.innerHTML = `<pre class="code-viewer" id="zoomableTextTarget" style="zoom:${repoState.viewerZoom};">${escapeHtml(text)}</pre>`;
+        stageEl.innerHTML = `<pre class="code-viewer">${escapeHtml(text)}</pre>`;
       }
-
-      bindElementZoom(() => document.getElementById('zoomableTextTarget'));
     };
 
     renderView();

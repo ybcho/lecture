@@ -1092,6 +1092,28 @@
     <!-- Right Compact Viewer Pane -->
     <main class="main-pane">
       <!-- Single Compact Top Bar: Selected File Name, Format Category, File Size on Left + Format Controls & Universal Zoom on Right -->
+      <div class="viewer-topbar" id="viewerTopbar">
+        <div class="viewer-topbar-left">
+          <button type="button" class="btn btn-light" id="toggleSidebarBtn" title="왼쪽 파일 트리 열기/숨기기 (Ctrl+\)">◀ 트리 숨기기</button>
+          <span class="header-divider"></span>
+          <div class="selected-file-summary" id="selectedFileSummary">
+            <span class="header-file-icon" id="detailIcon">📁</span>
+            <span class="header-file-name" id="detailName" title="lecture">lecture</span>
+            <span class="ext-pill ext-code" id="detailBadge">양식분류: FOLDER</span>
+            <span class="header-meta-chip" id="detailSize">파일크기: 0 B</span>
+          </div>
+        </div>
+
+        <div class="viewer-topbar-right">
+          <div class="format-controls-group" id="formatControls"></div>
+          <div class="zoom-controls-group" title="확대 / 축소 (Ctrl + 마우스휠, 단축키: + / - / 0)">
+            <button type="button" class="btn btn-light" id="globalZoomOutBtn" title="축소 (-)">🔍 -</button>
+            <button type="button" class="btn btn-light zoom-reset-btn" id="globalZoomResetBtn" title="기본 크기 (100% · 단축키: 0)">100%</button>
+            <button type="button" class="btn btn-light" id="globalZoomInBtn" title="확대 (+)">🔍 +</button>
+          </div>
+        </div>
+      </div>
+
       <div class="viewer-stage" id="viewerStage"></div>
     </main>
   </div>

@@ -101,7 +101,7 @@
               AI CURVE &amp; PERSPECTIVE STUDIO
             </span>
           </div>
-          <p class="text-[10px] text-slate-400 hidden xl:block">브라우저 자동 맞춤 · Ctrl+휠 확대/축소 · 선 전체 이동 · AI 활자 정렬/줄간격 최적화</p>
+          <p class="text-[10px] text-slate-400 hidden xl:block">브라우저 자동 맞춤 · Ctrl+휠 확대/축소 · 선 전체 이동 · AI 활자 정렬/줄간격 최적화 · GitHub 저장</p>
         </div>
       </div>
 
@@ -132,7 +132,7 @@
   <!-- 토스트 알림 -->
   <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
 
-  <!-- 메인 작업 공간 (브라우저 크기에 자동 맞춤) -->
+  <!-- 메인 작업 공간 -->
   <main class="flex-1 min-h-0 w-full p-2.5 sm:p-3 flex flex-col gap-3">
 
     <!-- 1. 초기 드롭존 -->
@@ -155,7 +155,7 @@
       </div>
     </section>
 
-    <!-- 2. 듀얼 편집 스튜디오 (남은 화면 높이 100% 자동 맞춤) -->
+    <!-- 2. 듀얼 편집 스튜디오 -->
     <section id="editorWorkspace" class="hidden flex-1 min-h-0 flex-col lg:grid lg:grid-cols-12 gap-3 items-stretch">
 
       <!-- 좌측 패널: 원본 스캔 & 형상 지정 -->
@@ -214,7 +214,7 @@
           </div>
         </div>
 
-        <!-- 좌측 캔버스 뷰포트 (남은 높이 자동 확장) -->
+        <!-- 좌측 캔버스 뷰포트 -->
         <div id="sourceViewport" class="relative flex-1 min-h-0 checkerboard flex items-center justify-center overflow-hidden">
           <div id="scanLaserBar" class="scan-laser hidden"></div>
           <canvas id="sourceCanvas" class="block w-full h-full"></canvas>
@@ -253,7 +253,7 @@
           <span class="text-[10px] text-slate-400 hidden sm:inline">Ctrl+휠 확대/축소 · 마우스 드래그 이동</span>
         </div>
 
-        <!-- 우측 결과 캔버스 뷰포트 (남은 높이 자동 확장) -->
+        <!-- 우측 결과 캔버스 뷰포트 -->
         <div id="resultViewport" class="relative flex-1 min-h-[200px] checkerboard flex items-center justify-center border-b border-slate-800 overflow-hidden cursor-grab active:cursor-grabbing">
           <canvas id="resultCanvas" class="block w-full h-full"></canvas>
           <div id="compareIndicator" class="hidden absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs shadow-lg pointer-events-none">원본 이미지 비교 중</div>
@@ -271,8 +271,8 @@
           <button type="button" data-tab="export" class="studio-tab-btn py-2 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent">포맷 선택 · 저장</button>
         </div>
 
-        <!-- 편집 탭 바디 (콤팩트 고정 최대 높이) -->
-        <div class="shrink-0 p-2.5 flex flex-col gap-2 max-h-[250px] overflow-y-auto">
+        <!-- 편집 탭 바디 -->
+        <div class="shrink-0 p-2.5 flex flex-col gap-2 max-h-[290px] overflow-y-auto">
           <div id="tabPanel-adjust" class="studio-tab-panel flex flex-col gap-2">
             <div class="p-2.5 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex flex-col gap-2">
               <div class="flex items-center justify-between">
@@ -325,17 +325,50 @@
               </div>
               <div><div class="flex justify-between text-[10px] mb-1"><span class="text-slate-400">압축 품질</span><span id="qualityValText" class="font-mono text-emerald-300">92%</span></div><input id="qualityRange" type="range" min="10" max="100" value="92" class="w-full" /></div>
             </div>
+
+            <!-- GitHub 저장 설정 -->
+            <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-white flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                  GitHub 업로드 설정
+                </span>
+                <span class="text-[10px] font-mono text-cyan-300">ybcho/lecture/data</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="col-span-2">
+                  <label class="block text-[10px] text-slate-400 mb-1">Personal Access Token (repo 권한)</label>
+                  <input id="githubTokenInput" type="password" placeholder="ghp_..." class="w-full px-2 py-1 rounded-lg bg-canvasbg-950 border border-slate-700 font-mono text-[11px] text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">브랜치</label>
+                  <input id="githubBranchInput" type="text" value="main" class="w-full px-2 py-1 rounded-lg bg-canvasbg-950 border border-slate-700 font-mono text-[11px] text-white" />
+                </div>
+              </div>
+              <p class="text-[10px] text-slate-400 leading-tight">입력한 토큰은 이 브라우저(localStorage)에만 저장되며, <code class="text-slate-300">data/파일명</code>으로 업로드됩니다.</p>
+            </div>
           </div>
 
-          <button id="downloadImageBtn" type="button" class="shrink-0 w-full py-2 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold text-xs shadow-lg transition">
-            <span id="downloadBtnLabel">보정된 이미지 저장 (JPG · 0×0)</span>
-          </button>
+          <!-- 저장 버튼 2종 -->
+          <div class="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button id="downloadImageBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold text-xs shadow-lg transition">
+              <span id="downloadBtnLabel">PC 다운로드 저장 (0×0)</span>
+            </button>
+            <button id="uploadGithubBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-slate-700 via-slate-800 to-slate-700 hover:from-slate-600 hover:to-slate-600 text-white font-bold text-xs border border-slate-500/70 shadow-lg flex items-center justify-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+              <span id="uploadGithubBtnLabel">GitHub 저장 (ybcho/lecture/data)</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
   <script>
+    const GITHUB_OWNER = 'ybcho';
+    const GITHUB_REPO = 'lecture';
+    const GITHUB_FOLDER = 'data';
+
     const state = {
       imageLoaded: false, sourceImg: null, srcWidth: 0, srcHeight: 0, fileName: '이미지',
       warpMode: 'perspective', curveSubPoints: 3,
@@ -402,13 +435,23 @@
       outputFormatSelect: document.getElementById('outputFormatSelect'),
       qualityRange: document.getElementById('qualityRange'),
       qualityValText: document.getElementById('qualityValText'),
+      githubTokenInput: document.getElementById('githubTokenInput'),
+      githubBranchInput: document.getElementById('githubBranchInput'),
       downloadImageBtn: document.getElementById('downloadImageBtn'),
       downloadBtnLabel: document.getElementById('downloadBtnLabel'),
+      uploadGithubBtn: document.getElementById('uploadGithubBtn'),
+      uploadGithubBtnLabel: document.getElementById('uploadGithubBtnLabel'),
       toastContainer: document.getElementById('toastContainer')
     };
 
     const srcCtx = els.sourceCanvas.getContext('2d');
     const resCtx = els.resultCanvas.getContext('2d');
+
+    // 저장된 GitHub 토큰 / 브랜치 복원
+    els.githubTokenInput.value = localStorage.getItem('imgconv_gh_token') || '';
+    els.githubBranchInput.value = localStorage.getItem('imgconv_gh_branch') || 'main';
+    els.githubTokenInput.addEventListener('change', () => localStorage.setItem('imgconv_gh_token', els.githubTokenInput.value.trim()));
+    els.githubBranchInput.addEventListener('change', () => localStorage.setItem('imgconv_gh_branch', els.githubBranchInput.value.trim() || 'main'));
 
     function showToast(msg, type = 'info') {
       const t = document.createElement('div');
@@ -422,8 +465,22 @@
       t.textContent = msg;
       els.toastContainer.appendChild(t);
       requestAnimationFrame(() => t.classList.remove('translate-y-2', 'opacity-0'));
-      setTimeout(() => { t.classList.add('translate-y-2', 'opacity-0'); setTimeout(() => t.remove(), 300); }, 3000);
+      setTimeout(() => { t.classList.add('translate-y-2', 'opacity-0'); setTimeout(() => t.remove(), 300); }, 3500);
     }
+
+    function activateTab(tabName) {
+      document.querySelectorAll('.studio-tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabName;
+        b.className = active
+          ? 'studio-tab-btn py-2 px-2 text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10'
+          : 'studio-tab-btn py-2 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent';
+      });
+      document.querySelectorAll('.studio-tab-panel').forEach(p => { p.classList.add('hidden'); p.classList.remove('flex'); });
+      const activePanel = document.getElementById(`tabPanel-${tabName}`);
+      if (activePanel) { activePanel.classList.remove('hidden'); activePanel.classList.add('flex'); }
+    }
+
+    document.querySelectorAll('.studio-tab-btn').forEach(btn => btn.addEventListener('click', () => activateTab(btn.dataset.tab)));
 
     /**
      * 선(Edge) 거리 계산 및 호버/드래그 감지 유틸리티
@@ -510,7 +567,7 @@
         }
       }
       validRatio /= evalH;
-      if (validRatio < 0.7) return -1e9; // 이미지 밖으로 과도하게 벗어난 곡선 제외
+      if (validRatio < 0.7) return -1e9;
 
       let meanE = 0, meanS = 0;
       for (let y = 0; y < evalH; y++) { meanE += rowEdge[y]; meanS += rowSums[y]; }
@@ -522,7 +579,6 @@
         varS += (rowSums[y] - meanS) ** 2;
       }
 
-      // 불필요한 과도한 곡률(구겨짐) 억제 페널티
       let bendPenalty = 0;
       for (let eIdx = 0; eIdx < 4; eIdx++) {
         const p0 = corners[eIdx], p1 = corners[(eIdx + 1) % 4];
@@ -569,7 +625,6 @@
         });
       });
 
-      // 1단계: 변당 1, 3, 5점 전역 탐색
       for (const n of [1, 3, 5]) {
         els.aiProgressText.textContent = `변당 ${n}점 모델로 수평 정렬/줄간격 탐색 중...`;
         await new Promise(r => setTimeout(r, 10));
@@ -582,7 +637,6 @@
         }
       }
 
-      // 2단계: 상/하/좌/우 제어점 미세 보정
       const refined = bestControls.map(arr => arr.map(p => ({ ...p })));
       for (const fs of [Math.round(step * 0.5), Math.round(step * 0.25), 4]) {
         if (fs < 2) continue;
@@ -697,17 +751,6 @@
         y: u1 * left.y + u * right.y + v1 * top.y + v * bot.y - (u1 * v1 * lut.c00.y + u * v1 * lut.c10.y + u1 * v * lut.c01.y + u * v * lut.c11.y)
       };
     }
-
-    /**
-     * 탭 전환, 이미지 로드, 샘플 생성
-     */
-    document.querySelectorAll('.studio-tab-btn').forEach(btn => btn.addEventListener('click', () => {
-      document.querySelectorAll('.studio-tab-btn').forEach(b => b.className = 'studio-tab-btn py-2 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent');
-      btn.className = 'studio-tab-btn py-2 px-2 text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10';
-      document.querySelectorAll('.studio-tab-panel').forEach(p => { p.classList.add('hidden'); p.classList.remove('flex'); });
-      const active = document.getElementById(`tabPanel-${btn.dataset.tab}`);
-      if (active) { active.classList.remove('hidden'); active.classList.add('flex'); }
-    }));
 
     function loadImageFromSrc(dataUrl, displayName = '사진.jpg', autoScan = true, presetCurve = null) {
       const img = new Image();
@@ -870,7 +913,6 @@
         srcCtx.moveTo(pts[0].x, pts[0].y); pts.slice(1).forEach(p => srcCtx.lineTo(p.x, p.y)); srcCtx.closePath(); srcCtx.stroke();
       }
 
-      // 선 호버 / 드래그 시 노란색 하이라이트
       const hlEdge = (state.draggingHandle && state.draggingHandle.type === 'edgeLine')
         ? state.draggingHandle.edge
         : state.hoveredEdge;
@@ -888,7 +930,6 @@
         srcCtx.stroke();
       }
 
-      // 곡선 제어점(분홍색)
       if (state.warpMode === 'curve') {
         state.edgeControls.forEach(arr => arr.forEach(pt => {
           const p = toDisp(pt);
@@ -897,7 +938,6 @@
         }));
       }
 
-      // 꼭지점(파란색)
       state.corners.forEach((c, idx) => {
         const p = toDisp(c);
         srcCtx.beginPath(); srcCtx.arc(p.x, p.y, 11, 0, Math.PI * 2);
@@ -919,7 +959,6 @@
       };
     }
 
-    // 원본 뷰어 Ctrl + 마우스 휠 확대/축소
     els.sourceCanvas.addEventListener('wheel', (e) => {
       if (!state.imageLoaded) return;
       if (e.ctrlKey || e.metaKey) {
@@ -936,7 +975,6 @@
       if (!state.imageLoaded) return;
       const pt = getSrcPt(e);
 
-      // 우클릭/중간버튼 또는 Space바 이동(Pan)
       if (e.button === 1 || e.button === 2 || state.srcView.spacePressed) {
         state.srcView.isPanning = true;
         state.srcView.panStartX = pt.dispX - state.srcView.panX;
@@ -945,7 +983,6 @@
         return;
       }
 
-      // 1) 곡선 제어점 히트 테스트
       if (state.warpMode === 'curve') {
         for (let eIdx = 0; eIdx < 4; eIdx++) {
           for (let sIdx = 0; sIdx < state.edgeControls[eIdx].length; sIdx++) {
@@ -959,7 +996,6 @@
         }
       }
 
-      // 2) 꼭지점 히트 테스트
       let best = -1, minD = 22;
       state.corners.forEach((c, i) => {
         const d = Math.hypot(state.srcView.panX + c.x * state.srcView.zoom - pt.dispX, state.srcView.panY + c.y * state.srcView.zoom - pt.dispY);
@@ -971,7 +1007,6 @@
         return;
       }
 
-      // 3) 선(Edge) 전체 히트 테스트
       const hitEdge = findClosestEdge(pt.dispX, pt.dispY, 16);
       if (hitEdge !== -1) {
         const c1Idx = hitEdge, c2Idx = (hitEdge + 1) % 4;
@@ -1011,7 +1046,6 @@
         return;
       }
 
-      // 선 전체 이동
       if (state.draggingHandle.type === 'edgeLine') {
         const dh = state.draggingHandle;
         const dx = pt.srcX - dh.startSrcX, dy = pt.srcY - dh.startSrcY;
@@ -1030,7 +1064,6 @@
         return;
       }
 
-      // 개별 점 이동
       const nx = Math.max(0, Math.min(state.srcWidth, Math.round(pt.srcX)));
       const ny = Math.max(0, Math.min(state.srcHeight, Math.round(pt.srcY)));
       if (state.draggingHandle.type === 'corner') state.corners[state.draggingHandle.index] = { x: nx, y: ny };
@@ -1101,7 +1134,6 @@
       resCtx.drawImage(target, state.resView.panX, state.resView.panY, tw * state.resView.zoom, th * state.resView.zoom);
     }
 
-    // 결과 뷰어 Ctrl + 마우스 휠 확대/축소
     els.resultCanvas.addEventListener('wheel', (e) => {
       if (!state.finalOutputCanvas) return;
       if (e.ctrlKey || e.metaKey) {
@@ -1278,7 +1310,7 @@
       els.metaOutDimensions.textContent = `${w}×${h}`;
       els.resInfoBaseText.textContent = `${state.baseRectW}×${state.baseRectH}`;
       els.resInfoOutText.textContent = `${w}×${h}`;
-      els.downloadBtnLabel.textContent = `보정된 이미지 저장 (${w}×${h})`;
+      els.downloadBtnLabel.textContent = `PC 다운로드 저장 (${w}×${h})`;
       autoFit ? fitResultView() : drawResultViewport();
     }
 
@@ -1312,20 +1344,98 @@
 
     els.outputFormatSelect.addEventListener('change', () => state.format = els.outputFormatSelect.value);
     els.qualityRange.addEventListener('input', () => { state.quality = parseInt(els.qualityRange.value, 10) / 100; els.qualityValText.textContent = `${els.qualityRange.value}%`; });
-    document.getElementById('downloadImageBtn').addEventListener('click', () => {
-      if (!state.finalOutputCanvas) return;
+
+    function getExportFileName() {
       const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-      const name = (els.saveFileNameInput.value || '보정된_이미지').trim();
+      const base = (els.saveFileNameInput.value || '보정된_이미지').trim().replace(/[\\/:*?"<>|]/g, '_');
+      return `${base}.${extMap[state.format] || 'jpg'}`;
+    }
+
+    // 1) PC 다운로드 폴더 저장
+    els.downloadImageBtn.addEventListener('click', () => {
+      if (!state.finalOutputCanvas) return;
+      const filename = getExportFileName();
       state.finalOutputCanvas.toBlob(blob => {
-        if (!blob) return; const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; a.download = `${name}.${extMap[state.format] || 'jpg'}`;
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2500);
-        showToast(`'${a.download}' 저장 완료!`, 'success');
+        showToast(`'${filename}' PC 다운로드 완료!`, 'success');
       }, state.format, state.quality);
     });
 
-    // 브라우저 창 크기 변경 시 양쪽 뷰어 자동 맞춤
+    // 2) GitHub 저장소 (https://github.com/ybcho/lecture/data) 업로드
+    els.uploadGithubBtn.addEventListener('click', async () => {
+      if (!state.finalOutputCanvas) return;
+      const token = els.githubTokenInput.value.trim();
+      const branch = els.githubBranchInput.value.trim() || 'main';
+
+      if (!token) {
+        activateTab('export');
+        els.githubTokenInput.focus();
+        showToast('GitHub 업로드를 위해 Personal Access Token을 입력해 주세요.', 'warning');
+        return;
+      }
+
+      localStorage.setItem('imgconv_gh_token', token);
+      localStorage.setItem('imgconv_gh_branch', branch);
+
+      const filename = getExportFileName();
+      const filePath = `${GITHUB_FOLDER}/${filename}`;
+      const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+      const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${encodedPath}`;
+
+      const prevLabel = els.uploadGithubBtnLabel.textContent;
+      els.uploadGithubBtn.disabled = true;
+      els.uploadGithubBtnLabel.textContent = 'GitHub 업로드 중...';
+
+      try {
+        const dataUrl = state.finalOutputCanvas.toDataURL(state.format, state.quality);
+        const base64Content = dataUrl.split(',')[1];
+
+        const headers = {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        };
+
+        // 기존 파일이 있으면 sha 조회 (덮어쓰기 지원)
+        let sha = null;
+        const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+        if (checkRes.ok) {
+          const existing = await checkRes.json();
+          sha = existing.sha;
+        }
+
+        const body = {
+          message: `Upload ${filename} to ${GITHUB_FOLDER}/`,
+          content: base64Content,
+          branch
+        };
+        if (sha) body.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(body)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${putRes.status}`);
+        }
+
+        showToast(`✅ GitHub 업로드 완료! (${GITHUB_OWNER}/${GITHUB_REPO}/${filePath})`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(`GitHub 업로드 실패: ${err.message}`, 'error');
+      } finally {
+        els.uploadGithubBtn.disabled = false;
+        els.uploadGithubBtnLabel.textContent = prevLabel;
+      }
+    });
+
     window.addEventListener('resize', () => {
       if (state.imageLoaded) {
         fitSourceView();

@@ -462,7 +462,7 @@
     }
 
     /**
-     * AI 보정 엔진 (수평 정렬도 & 줄간격 균일성 최적화)
+     * AI 보정 엔진 (수평 정렬도 & 줄간격 균일성 최적화 + 과도한 곡률 페널티)
      */
     function prepareSourceGrayCache() {
       if (!state.imageLoaded) return;
@@ -481,29 +481,61 @@
     function evaluateTextRectificationScore(corners, edgeControls) {
       const gw = state.srcGrayW, gh = state.srcGrayH, scale = state.srcGrayScale, gray = state.srcGrayCache;
       if (!gray) return 0;
-      const evalW = 180, evalH = 140;
-      const lut = buildCurveLUTsFrom(corners, edgeControls, 48);
+
+      const evalW = 220, evalH = 160;
+      const lut = buildCurveLUTsFrom(corners, edgeControls, 64);
       const rowSums = new Float32Array(evalH), rowEdge = new Float32Array(evalH);
       const invW = 1 / (evalW - 1), invH = 1 / (evalH - 1);
-      let prevVal = 0;
+      let validRatio = 0;
+
       for (let y = 0; y < evalH; y++) {
-        const v = y * invH; let sum = 0, edge = 0;
+        const v = y * invH;
+        let sum = 0, edge = 0, prevVal = 0, cnt = 0;
         for (let x = 0; x < evalW; x++) {
           const sp = evalCoonsPatch(lut, x * invW, v);
           const sx = sp.x * scale, sy = sp.y * scale;
           if (sx >= 0 && sx < gw - 1 && sy >= 0 && sy < gh - 1) {
-            const px = gray[(sy | 0) * gw + (sx | 0)];
-            sum += px; if (x > 0) edge += Math.abs(px - prevVal); prevVal = px;
+            const x0 = sx | 0, y0 = sy | 0;
+            const px = gray[y0 * gw + x0];
+            sum += px;
+            if (cnt > 0) edge += Math.abs(px - prevVal);
+            prevVal = px;
+            cnt++;
           }
         }
-        rowSums[y] = sum / evalW; rowEdge[y] = edge / evalW;
+        if (cnt > 0) {
+          rowSums[y] = sum / cnt;
+          rowEdge[y] = edge / cnt;
+          validRatio += cnt / evalW;
+        }
       }
+      validRatio /= evalH;
+      if (validRatio < 0.7) return -1e9; // 이미지 밖으로 과도하게 벗어난 곡선 제외
+
       let meanE = 0, meanS = 0;
       for (let y = 0; y < evalH; y++) { meanE += rowEdge[y]; meanS += rowSums[y]; }
       meanE /= evalH; meanS /= evalH;
+
       let varE = 0, varS = 0;
-      for (let y = 0; y < evalH; y++) { varE += (rowEdge[y] - meanE) ** 2; varS += (rowSums[y] - meanS) ** 2; }
-      return (varE / evalH) * 0.7 + (varS / evalH) * 0.3;
+      for (let y = 0; y < evalH; y++) {
+        varE += (rowEdge[y] - meanE) ** 2;
+        varS += (rowSums[y] - meanS) ** 2;
+      }
+
+      // 불필요한 과도한 곡률(구겨짐) 억제 페널티
+      let bendPenalty = 0;
+      for (let eIdx = 0; eIdx < 4; eIdx++) {
+        const p0 = corners[eIdx], p1 = corners[(eIdx + 1) % 4];
+        const ctrls = edgeControls[eIdx] || [];
+        for (let i = 0; i < ctrls.length; i++) {
+          const t = (i + 1) / (ctrls.length + 1);
+          const lx = p0.x + (p1.x - p0.x) * t;
+          const ly = p0.y + (p1.y - p0.y) * t;
+          bendPenalty += Math.hypot(ctrls[i].x - lx, ctrls[i].y - ly);
+        }
+      }
+
+      return (varE / evalH) * 0.78 + (varS / evalH) * 0.22 - bendPenalty * 0.08;
     }
 
     async function runAiCurveOptimization() {
@@ -519,18 +551,25 @@
         Math.hypot(state.corners[2].x - state.corners[1].x, state.corners[2].y - state.corners[1].y)
       );
       const maxShift = Math.round(baseH * 0.22);
-      const step = Math.max(12, Math.round(maxShift / 5));
+      const step = Math.max(10, Math.round(maxShift / 6));
 
       let bestN = 3, bestControls = state.edgeControls, bestScore = beforeScore;
+      const clampY = y => Math.max(0, Math.min(state.srcHeight, Math.round(y)));
+      const clampX = x => Math.max(0, Math.min(state.srcWidth, Math.round(x)));
+
       const makeControls = (n, topArch, botArch) => [0, 1, 2, 3].map(edgeIdx => {
         const p0 = state.corners[edgeIdx], p1 = state.corners[(edgeIdx + 1) % 4];
         return Array.from({ length: n }, (_, i) => {
           const t = (i + 1) / (n + 1), arch = Math.sin(t * Math.PI);
           const oy = edgeIdx === 0 ? topArch * arch : edgeIdx === 2 ? botArch * arch : 0;
-          return { x: Math.round(p0.x + (p1.x - p0.x) * t), y: Math.round(p0.y + (p1.y - p0.y) * t + oy) };
+          return {
+            x: clampX(p0.x + (p1.x - p0.x) * t),
+            y: clampY(p0.y + (p1.y - p0.y) * t + oy)
+          };
         });
       });
 
+      // 1단계: 변당 1, 3, 5점 전역 탐색
       for (const n of [1, 3, 5]) {
         els.aiProgressText.textContent = `변당 ${n}점 모델로 수평 정렬/줄간격 탐색 중...`;
         await new Promise(r => setTimeout(r, 10));
@@ -543,6 +582,7 @@
         }
       }
 
+      // 2단계: 상/하/좌/우 제어점 미세 보정
       const refined = bestControls.map(arr => arr.map(p => ({ ...p })));
       for (const fs of [Math.round(step * 0.5), Math.round(step * 0.25), 4]) {
         if (fs < 2) continue;
@@ -550,11 +590,22 @@
           for (let sIdx = 0; sIdx < refined[eIdx].length; sIdx++) {
             let bestY = refined[eIdx][sIdx].y;
             for (const dy of [-fs, fs]) {
-              refined[eIdx][sIdx].y = Math.max(0, Math.min(state.srcHeight, bestY + dy));
+              refined[eIdx][sIdx].y = clampY(bestY + dy);
               const sc = evaluateTextRectificationScore(state.corners, refined);
               if (sc > bestScore) { bestScore = sc; bestY = refined[eIdx][sIdx].y; }
             }
             refined[eIdx][sIdx].y = bestY;
+          }
+        }
+        for (const eIdx of [1, 3]) {
+          for (let sIdx = 0; sIdx < refined[eIdx].length; sIdx++) {
+            let bestX = refined[eIdx][sIdx].x;
+            for (const dx of [-fs, fs]) {
+              refined[eIdx][sIdx].x = clampX(bestX + dx);
+              const sc = evaluateTextRectificationScore(state.corners, refined);
+              if (sc > bestScore) { bestScore = sc; bestX = refined[eIdx][sIdx].x; }
+            }
+            refined[eIdx][sIdx].x = bestX;
           }
         }
       }
@@ -567,8 +618,8 @@
       els.aiProgressOverlay.classList.add('hidden');
       els.aiOptimizeBtn.disabled = false;
 
-      const normBefore = Math.min(99, Math.round(45 + Math.sqrt(beforeScore) * 1.4));
-      const normAfter = Math.min(99, Math.round(45 + Math.sqrt(bestScore) * 1.4));
+      const normBefore = Math.max(0, Math.min(99, Math.round(45 + Math.sqrt(Math.max(0, beforeScore)) * 1.4)));
+      const normAfter = Math.max(0, Math.min(99, Math.round(45 + Math.sqrt(Math.max(0, bestScore)) * 1.4)));
       els.aiScoreBadge.classList.remove('hidden');
       els.aiScoreBadge.textContent = `정렬 ${normBefore}→${normAfter}점 (${bestN}점)`;
       showToast(`✨ AI 보정 완료! 정렬 점수 ${normBefore}→${normAfter}점 (변당 ${bestN}개 최적화)`, 'success');
@@ -860,7 +911,12 @@
     function getSrcPt(e) {
       const r = els.sourceCanvas.getBoundingClientRect();
       const dx = e.clientX - r.left, dy = e.clientY - r.top;
-      return { dispX: dx, dispY: dy, srcX: (dx - state.srcView.panX) / state.srcView.zoom, srcY: (dy - state.srcView.panY) / state.srcView.zoom };
+      return {
+        dispX: dx,
+        dispY: dy,
+        srcX: (dx - state.srcView.panX) / state.srcView.zoom,
+        srcY: (dy - state.srcView.panY) / state.srcView.zoom
+      };
     }
 
     // 원본 뷰어 Ctrl + 마우스 휠 확대/축소
@@ -878,7 +934,7 @@
 
     els.sourceCanvas.addEventListener('pointerdown', (e) => {
       if (!state.imageLoaded) return;
-      const pt = getSourcePt(e);
+      const pt = getSrcPt(e);
 
       // 우클릭/중간버튼 또는 Space바 이동(Pan)
       if (e.button === 1 || e.button === 2 || state.srcView.spacePressed) {
@@ -936,7 +992,7 @@
 
     els.sourceCanvas.addEventListener('pointermove', (e) => {
       if (!state.imageLoaded) return;
-      const pt = getSourcePt(e);
+      const pt = getSrcPt(e);
 
       if (state.srcView.isPanning) {
         state.srcView.panX = pt.dispX - state.srcView.panStartX;
@@ -983,6 +1039,11 @@
     });
 
     els.sourceCanvas.addEventListener('pointerup', () => {
+      state.srcView.isPanning = false;
+      if (state.draggingHandle) { state.draggingHandle = null; drawSourceViewport(); }
+    });
+
+    els.sourceCanvas.addEventListener('pointercancel', () => {
       state.srcView.isPanning = false;
       if (state.draggingHandle) { state.draggingHandle = null; drawSourceViewport(); }
     });

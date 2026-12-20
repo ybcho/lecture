@@ -31,6 +31,11 @@
   </script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
     body {
       font-family: 'Noto Sans KR', 'Inter', system-ui, sans-serif;
       background-color: #090d16;
@@ -72,14 +77,14 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col select-none">
+<body class="h-screen w-screen flex flex-col overflow-x-hidden lg:overflow-hidden select-none">
 
   <!-- 상단 헤더 -->
-  <header class="sticky top-0 z-30 bg-canvasbg-900/95 border-b border-slate-800 backdrop-blur-md">
-    <div class="max-w-[1640px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+  <header class="shrink-0 z-30 bg-canvasbg-900/95 border-b border-slate-800 backdrop-blur-md">
+    <div class="w-full px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-fuchsia-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/25 shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-fuchsia-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/25 shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path d="M4 8c4-3 12-3 16 0v10c-4-3-12-3-16 0V8z" />
             <circle cx="4" cy="8" r="1.4" fill="currentColor" />
             <circle cx="12" cy="5.8" r="1.4" fill="currentColor" />
@@ -91,32 +96,32 @@
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">이미지변환기</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">이미지변환기</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">
               AI CURVE &amp; PERSPECTIVE STUDIO
             </span>
           </div>
-          <p class="text-[11px] text-slate-400 hidden xl:block">자동 모서리 스캔 · 4점 원근 · 곡선 매핑 · AI 활자 정렬/줄간격 최적화 · 화질/필터</p>
+          <p class="text-[10px] text-slate-400 hidden xl:block">브라우저 자동 맞춤 · Ctrl+휠 확대/축소 · 선 전체 이동 · AI 활자 정렬/줄간격 최적화</p>
         </div>
       </div>
 
-      <div id="imageMetaBadge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-canvasbg-800/90 border border-slate-700/70 text-xs text-slate-300 font-mono">
+      <div id="imageMetaBadge" class="hidden md:flex items-center gap-2 px-3 py-1 rounded-xl bg-canvasbg-800/90 border border-slate-700/70 text-[11px] text-slate-300 font-mono">
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="metaFileName" class="max-w-[150px] truncate font-sans font-medium text-white">파일 없음</span>
+        <span id="metaFileName" class="max-w-[140px] truncate font-sans font-medium text-white">파일 없음</span>
         <span class="text-slate-600">|</span>
         <span>원본: <strong id="metaDimensions" class="text-slate-100">0×0</strong></span>
         <span class="text-slate-600">→</span>
         <span class="text-emerald-300">출력: <strong id="metaOutDimensions">0×0</strong></span>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button id="loadBookSampleBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 transition">
+      <div class="flex items-center gap-1.5">
+        <button id="loadBookSampleBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 transition">
           책 곡면 샘플
         </button>
-        <button id="loadSampleBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition">
+        <button id="loadSampleBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition">
           샘플 문서
         </button>
-        <label for="imageFileInput" class="cursor-pointer px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-md shadow-blue-600/25 transition">
+        <label for="imageFileInput" class="cursor-pointer px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-md shadow-blue-600/25 transition">
           사진 열기
         </label>
         <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
@@ -124,15 +129,18 @@
     </div>
   </header>
 
+  <!-- 토스트 알림 -->
   <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
 
-  <main class="flex-1 max-w-[1640px] w-full mx-auto p-3 sm:p-4 flex flex-col gap-4">
+  <!-- 메인 작업 공간 (브라우저 크기에 자동 맞춤) -->
+  <main class="flex-1 min-h-0 w-full p-2.5 sm:p-3 flex flex-col gap-3">
 
     <!-- 1. 초기 드롭존 -->
-    <section id="emptyDropzone" class="flex-1 min-h-[500px] rounded-2xl border-2 border-dashed border-slate-700/90 bg-canvasbg-900/70 hover:border-cyan-500/80 transition-all flex flex-col items-center justify-center p-6 sm:p-10 text-center">
+    <section id="emptyDropzone" class="flex-1 min-h-[360px] rounded-2xl border-2 border-dashed border-slate-700/90 bg-canvasbg-900/70 hover:border-cyan-500/80 transition-all flex flex-col items-center justify-center p-6 text-center">
       <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">보정할 사진을 선택하거나 화면에 끌어다 놓으세요</h2>
       <p class="text-xs sm:text-sm text-slate-400 max-w-xl mb-6 leading-relaxed">
-        <strong>곡선 매핑</strong>에서 <strong>✨ AI 보정</strong>을 누르면 결과 뷰어의 텍스트 줄 수평성·폰트 높이·줄간격을 자동 검수하여 최적의 매핑점 수와 위치로 보정합니다.
+        브라우저 크기에 맞춰 좌·우 뷰어가 자동으로 배치됩니다.<br/>
+        <strong>Ctrl + 마우스 휠</strong>로 양쪽 뷰어를 확대/축소하고, <strong>선을 드래그</strong>해 변 전체를 이동할 수 있습니다.
       </p>
       <div class="flex flex-wrap items-center justify-center gap-3">
         <button type="button" onclick="document.getElementById('imageFileInput').click()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition">
@@ -147,106 +155,108 @@
       </div>
     </section>
 
-    <!-- 2. 듀얼 편집 스튜디오 -->
-    <section id="editorWorkspace" class="hidden flex-col lg:grid lg:grid-cols-12 gap-4 items-stretch">
+    <!-- 2. 듀얼 편집 스튜디오 (남은 화면 높이 100% 자동 맞춤) -->
+    <section id="editorWorkspace" class="hidden flex-1 min-h-0 flex-col lg:grid lg:grid-cols-12 gap-3 items-stretch">
 
-      <!-- 좌측 패널 -->
-      <div class="lg:col-span-6 bg-canvasbg-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
-        <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-canvasbg-950/70">
+      <!-- 좌측 패널: 원본 스캔 & 형상 지정 -->
+      <div class="lg:col-span-6 min-h-[420px] lg:min-h-0 bg-canvasbg-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
+        <div class="shrink-0 px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-canvasbg-950/70">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
             <h2 class="text-xs sm:text-sm font-bold text-white">1. 원본 스캔 &amp; 형상 지정</h2>
-            <span id="scanStatusChip" class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-medium text-emerald-300">스캔 완료</span>
+            <span id="scanStatusChip" class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-medium text-emerald-300">스캔 완료</span>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button id="rescanCornersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 text-cyan-300 border border-cyan-500/35 text-xs font-semibold transition">모서리 재스캔</button>
-            <button id="resetCornersBtn" type="button" class="px-2.5 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition">초기화</button>
-            <button id="resetFullBoundsBtn" type="button" class="px-2.5 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition">전체 영역</button>
+          <div class="flex flex-wrap items-center gap-1">
+            <button id="rescanCornersBtn" type="button" class="px-2 py-1 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 text-cyan-300 border border-cyan-500/35 text-[11px] font-semibold transition">재스캔</button>
+            <button id="resetCornersBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] transition">초기화</button>
+            <button id="resetFullBoundsBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] transition">전체 영역</button>
           </div>
         </div>
 
         <!-- 매핑 모드 + AI 보정 바 -->
-        <div class="px-3.5 py-2 bg-canvasbg-950/50 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[11px] text-slate-400 mr-0.5">매핑 모드:</span>
-            <button id="modePerspectiveBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-semibold border border-cyan-400/60 transition">4점 직선 (원근)</button>
-            <button id="modeCurveBtn" type="button" class="px-2.5 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 font-medium border border-slate-700 transition">곡선 매핑 (책/곡면)</button>
+        <div class="shrink-0 px-3 py-1.5 bg-canvasbg-950/50 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1">
+            <span class="text-[11px] text-slate-400 mr-0.5">모드:</span>
+            <button id="modePerspectiveBtn" type="button" class="px-2 py-1 rounded-lg bg-cyan-600 text-white font-semibold border border-cyan-400/60 text-[11px] transition">4점 직선 (원근)</button>
+            <button id="modeCurveBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 font-medium border border-slate-700 text-[11px] transition">곡선 매핑 (책/곡면)</button>
           </div>
 
-          <div class="flex items-center gap-2">
-            <!-- ✨ AI 보정 버튼 (상시 접근 가능) -->
-            <button id="aiOptimizeBtn" type="button" title="결과 뷰어의 텍스트 줄 수평성, 폰트 높이, 줄간격을 검수해 매핑점 수와 위치를 자동 최적화합니다" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white font-bold border border-fuchsia-400/60 shadow-md shadow-fuchsia-600/25 transition flex items-center gap-1">
-              <span>✨ AI 보정</span>
+          <div class="flex items-center gap-1.5">
+            <button id="aiOptimizeBtn" type="button" title="결과 뷰어의 텍스트 줄 수평성, 폰트 크기, 줄간격을 검수해 매핑점 수와 위치를 자동 최적화합니다" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white font-bold border border-fuchsia-400/60 text-[11px] shadow-md shadow-fuchsia-600/25 transition">
+              ✨ AI 보정
             </button>
-
-            <div id="curveControlsGroup" class="hidden items-center gap-1.5">
-              <span class="text-[11px] text-fuchsia-300">점:</span>
-              <select id="curveSubPointsSelect" class="px-1.5 py-0.5 rounded bg-canvasbg-800 border border-slate-700 text-[11px] text-white font-mono">
+            <div id="curveControlsGroup" class="hidden items-center gap-1">
+              <span class="text-[10px] text-fuchsia-300">점:</span>
+              <select id="curveSubPointsSelect" class="px-1 py-0.5 rounded bg-canvasbg-800 border border-slate-700 text-[11px] text-white font-mono">
                 <option value="1">1개</option>
                 <option value="2">2개</option>
                 <option value="3" selected>3개</option>
                 <option value="4">4개</option>
                 <option value="5">5개</option>
               </select>
-              <button id="straightenCurvesBtn" type="button" class="px-2 py-0.5 rounded-md bg-fuchsia-500/15 hover:bg-fuchsia-500/30 text-fuchsia-300 border border-fuchsia-500/35 text-[11px] font-medium transition">직선화</button>
+              <button id="straightenCurvesBtn" type="button" class="px-1.5 py-0.5 rounded bg-fuchsia-500/15 hover:bg-fuchsia-500/30 text-fuchsia-300 border border-fuchsia-500/35 text-[10px] font-medium transition">직선화</button>
             </div>
           </div>
         </div>
 
         <!-- 좌측 줌 바 -->
-        <div class="px-3.5 py-1.5 bg-canvasbg-900/90 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="shrink-0 px-3 py-1 bg-canvasbg-900/90 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-1">
-            <span class="text-[11px] text-slate-400 mr-1">원본 뷰어:</span>
-            <button id="srcZoomOutBtn" type="button" class="w-7 h-7 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">-</button>
-            <span id="srcZoomText" class="px-2 py-0.5 min-w-[54px] text-center font-mono text-[11px] text-cyan-300 bg-canvasbg-950 rounded-md border border-slate-800">100%</span>
-            <button id="srcZoomInBtn" type="button" class="w-7 h-7 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">+</button>
-            <button id="srcZoomFitBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] ml-1">화면 맞춤</button>
-            <button id="srcZoom100Btn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px]">100%</button>
+            <button id="srcZoomOutBtn" type="button" class="w-6 h-6 rounded-md bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold leading-none">-</button>
+            <span id="srcZoomText" class="px-1.5 py-0.5 min-w-[48px] text-center font-mono text-[10px] text-cyan-300 bg-canvasbg-950 rounded border border-slate-800">100%</span>
+            <button id="srcZoomInBtn" type="button" class="w-6 h-6 rounded-md bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold leading-none">+</button>
+            <button id="srcZoomFitBtn" type="button" class="px-2 py-0.5 rounded-md bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px] ml-1">화면 맞춤</button>
+            <button id="srcZoom100Btn" type="button" class="px-2 py-0.5 rounded-md bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px]">100%</button>
           </div>
-          <span id="aiScoreBadge" class="text-[11px] font-mono text-fuchsia-300 hidden">정렬 점수: -</span>
+          <div class="flex items-center gap-2">
+            <span id="aiScoreBadge" class="text-[10px] font-mono text-fuchsia-300 hidden"></span>
+            <span class="text-[10px] text-slate-400 hidden sm:inline">Ctrl+휠 확대/축소 · Space+드래그 이동</span>
+          </div>
         </div>
 
-        <div id="sourceViewport" class="relative flex-1 min-h-[360px] sm:min-h-[460px] lg:min-h-[540px] checkerboard flex items-center justify-center overflow-hidden">
+        <!-- 좌측 캔버스 뷰포트 (남은 높이 자동 확장) -->
+        <div id="sourceViewport" class="relative flex-1 min-h-0 checkerboard flex items-center justify-center overflow-hidden">
           <div id="scanLaserBar" class="scan-laser hidden"></div>
-          <canvas id="sourceCanvas" class="block"></canvas>
-          <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-950/88 border border-slate-800/90 backdrop-blur-md text-[11px] text-slate-300 pointer-events-none">
-            <span id="sourceGuideText"><strong>1~4번 꼭지점</strong> 드래그 이동</span>
-            <span id="activeCornerCoords" class="font-mono text-cyan-300">1:좌상 · 2:우상 · 3:우하 · 4:좌하</span>
+          <canvas id="sourceCanvas" class="block w-full h-full"></canvas>
+          <div class="absolute bottom-2 left-2 right-2 flex flex-wrap items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-slate-950/88 border border-slate-800/90 backdrop-blur-md text-[10px] text-slate-300 pointer-events-none">
+            <span id="sourceGuideText"><strong>점</strong> 드래그 개별 이동 · <strong>선(노란색)</strong> 드래그 변 전체 이동</span>
+            <span id="activeCornerCoords" class="font-mono text-cyan-300">Ctrl+휠: 확대/축소</span>
           </div>
         </div>
       </div>
 
-      <!-- 우측 패널 -->
-      <div class="lg:col-span-6 bg-canvasbg-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
-        <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-canvasbg-950/70">
+      <!-- 우측 패널: 보정 결과 & 스튜디오 편집 -->
+      <div class="lg:col-span-6 min-h-[460px] lg:min-h-0 bg-canvasbg-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
+        <div class="shrink-0 px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-canvasbg-950/70">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
             <h2 class="text-xs sm:text-sm font-bold text-white">2. 보정 결과 &amp; 스튜디오 편집</h2>
-            <span id="rectifiedResBadge" class="px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-[11px] font-mono text-indigo-300">0 × 0 px</span>
+            <span id="rectifiedResBadge" class="px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-[10px] font-mono text-indigo-300">0 × 0 px</span>
           </div>
           <div class="flex flex-wrap items-center gap-1">
-            <button id="compareHoldBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs font-semibold">원본 비교</button>
-            <button id="rotate90Btn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs">90° 회전</button>
-            <button id="flipHorizBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs">좌우 반전</button>
-            <button id="flipVertBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs">상하 반전</button>
+            <button id="compareHoldBtn" type="button" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-[11px] font-semibold">원본 비교</button>
+            <button id="rotate90Btn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px]">90° 회전</button>
+            <button id="flipHorizBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px]">좌우</button>
+            <button id="flipVertBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px]">상하</button>
           </div>
         </div>
 
-        <div class="px-3.5 py-1.5 bg-canvasbg-900/90 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <!-- 우측 줌 바 -->
+        <div class="shrink-0 px-3 py-1 bg-canvasbg-900/90 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-1">
-            <span class="text-[11px] text-slate-400 mr-1">결과 뷰어:</span>
-            <button id="resZoomOutBtn" type="button" class="w-7 h-7 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">-</button>
-            <span id="resZoomText" class="px-2 py-0.5 min-w-[54px] text-center font-mono text-[11px] text-indigo-300 bg-canvasbg-950 rounded-md border border-slate-800">100%</span>
-            <button id="resZoomInBtn" type="button" class="w-7 h-7 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">+</button>
-            <button id="resZoomFitBtn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] ml-1">화면 맞춤</button>
-            <button id="resZoom100Btn" type="button" class="px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px]">100%</button>
+            <button id="resZoomOutBtn" type="button" class="w-6 h-6 rounded-md bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold leading-none">-</button>
+            <span id="resZoomText" class="px-1.5 py-0.5 min-w-[48px] text-center font-mono text-[10px] text-indigo-300 bg-canvasbg-950 rounded border border-slate-800">100%</span>
+            <button id="resZoomInBtn" type="button" class="w-6 h-6 rounded-md bg-canvasbg-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold leading-none">+</button>
+            <button id="resZoomFitBtn" type="button" class="px-2 py-0.5 rounded-md bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px] ml-1">화면 맞춤</button>
+            <button id="resZoom100Btn" type="button" class="px-2 py-0.5 rounded-md bg-canvasbg-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px]">100%</button>
           </div>
-          <span class="text-[11px] text-slate-400 hidden sm:inline">휠 확대/축소 · 드래그 이동</span>
+          <span class="text-[10px] text-slate-400 hidden sm:inline">Ctrl+휠 확대/축소 · 마우스 드래그 이동</span>
         </div>
 
-        <div id="resultViewport" class="relative h-[260px] sm:h-[300px] checkerboard flex items-center justify-center border-b border-slate-800 overflow-hidden cursor-grab active:cursor-grabbing">
-          <canvas id="resultCanvas" class="block"></canvas>
-          <div id="compareIndicator" class="hidden absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs shadow-lg pointer-events-none">원본 이미지 비교 중</div>
+        <!-- 우측 결과 캔버스 뷰포트 (남은 높이 자동 확장) -->
+        <div id="resultViewport" class="relative flex-1 min-h-[200px] checkerboard flex items-center justify-center border-b border-slate-800 overflow-hidden cursor-grab active:cursor-grabbing">
+          <canvas id="resultCanvas" class="block w-full h-full"></canvas>
+          <div id="compareIndicator" class="hidden absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs shadow-lg pointer-events-none">원본 이미지 비교 중</div>
           <div id="aiProgressOverlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-2 z-20">
             <div class="w-8 h-8 border-2 border-fuchsia-400 border-t-transparent rounded-full animate-spin"></div>
             <div class="text-sm font-bold text-fuchsia-200">AI가 활자 정렬 · 폰트 크기 · 줄간격을 검수 중입니다...</div>
@@ -254,73 +264,72 @@
           </div>
         </div>
 
-        <!-- 편집 탭 -->
-        <div class="grid grid-cols-3 border-b border-slate-800 bg-canvasbg-950/90 text-xs font-semibold">
-          <button type="button" data-tab="adjust" class="studio-tab-btn py-2.5 px-2 text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10">화질 · 필터 보정</button>
-          <button type="button" data-tab="resolution" class="studio-tab-btn py-2.5 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent">해상도 · 비율 조절</button>
-          <button type="button" data-tab="export" class="studio-tab-btn py-2.5 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent">포맷 선택 · 저장</button>
+        <!-- 편집 탭 헤더 -->
+        <div class="shrink-0 grid grid-cols-3 border-b border-slate-800 bg-canvasbg-950/90 text-[11px] font-semibold">
+          <button type="button" data-tab="adjust" class="studio-tab-btn py-2 px-2 text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10">화질 · 필터 보정</button>
+          <button type="button" data-tab="resolution" class="studio-tab-btn py-2 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent">해상도 · 비율 조절</button>
+          <button type="button" data-tab="export" class="studio-tab-btn py-2 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent">포맷 선택 · 저장</button>
         </div>
 
-        <div class="p-3.5 flex-1 flex flex-col gap-3 overflow-y-auto max-h-[390px]">
-          <div id="tabPanel-adjust" class="studio-tab-panel flex flex-col gap-3">
-            <div class="p-3 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex flex-col gap-2.5">
+        <!-- 편집 탭 바디 (콤팩트 고정 최대 높이) -->
+        <div class="shrink-0 p-2.5 flex flex-col gap-2 max-h-[250px] overflow-y-auto">
+          <div id="tabPanel-adjust" class="studio-tab-panel flex flex-col gap-2">
+            <div class="p-2.5 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex flex-col gap-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-cyan-300">세부 화질 조절</span>
-                <button id="resetAllAdjustBtn" type="button" class="text-[11px] text-slate-400 hover:text-white underline">전체 초기화</button>
+                <span class="text-[11px] font-bold text-cyan-300">세부 화질 조절</span>
+                <button id="resetAllAdjustBtn" type="button" class="text-[10px] text-slate-400 hover:text-white underline">전체 초기화</button>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
-                <div><div class="flex justify-between text-[11px] mb-1"><span>밝기</span><span id="brightnessValText" class="font-mono text-cyan-300">0</span></div><input id="brightnessRange" type="range" min="-100" max="100" value="0" class="w-full" /></div>
-                <div><div class="flex justify-between text-[11px] mb-1"><span>명암</span><span id="contrastValText" class="font-mono text-cyan-300">0</span></div><input id="contrastRange" type="range" min="-100" max="100" value="0" class="w-full" /></div>
-                <div><div class="flex justify-between text-[11px] mb-1"><span>선명도</span><span id="sharpnessValText" class="font-mono text-emerald-300">0</span></div><input id="sharpnessRange" type="range" min="0" max="100" value="0" class="w-full" /></div>
-                <div><div class="flex justify-between text-[11px] mb-1"><span>채도</span><span id="saturationValText" class="font-mono text-cyan-300">0</span></div><input id="saturationRange" type="range" min="-100" max="100" value="0" class="w-full" /></div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2">
+                <div><div class="flex justify-between text-[10px] mb-1"><span>밝기</span><span id="brightnessValText" class="font-mono text-cyan-300">0</span></div><input id="brightnessRange" type="range" min="-100" max="100" value="0" class="w-full" /></div>
+                <div><div class="flex justify-between text-[10px] mb-1"><span>명암</span><span id="contrastValText" class="font-mono text-cyan-300">0</span></div><input id="contrastRange" type="range" min="-100" max="100" value="0" class="w-full" /></div>
+                <div><div class="flex justify-between text-[10px] mb-1"><span>선명도</span><span id="sharpnessValText" class="font-mono text-emerald-300">0</span></div><input id="sharpnessRange" type="range" min="0" max="100" value="0" class="w-full" /></div>
+                <div><div class="flex justify-between text-[10px] mb-1"><span>채도</span><span id="saturationValText" class="font-mono text-cyan-300">0</span></div><input id="saturationRange" type="range" min="-100" max="100" value="0" class="w-full" /></div>
               </div>
             </div>
-            <div class="p-3 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex flex-col gap-2.5">
+            <div class="p-2.5 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex flex-col gap-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-indigo-300">이미지 필터 프리셋</span>
-                <div class="flex items-center gap-2"><span class="text-[11px] text-slate-400">강도</span><input id="filterStrengthRange" type="range" min="0" max="100" value="100" class="w-20" /><span id="filterStrengthText" class="font-mono text-[11px] text-indigo-300 w-8 text-right">100%</span></div>
+                <span class="text-[11px] font-bold text-indigo-300">이미지 필터</span>
+                <div class="flex items-center gap-1.5"><span class="text-[10px] text-slate-400">강도</span><input id="filterStrengthRange" type="range" min="0" max="100" value="100" class="w-16" /><span id="filterStrengthText" class="font-mono text-[10px] text-indigo-300 w-7 text-right">100%</span></div>
               </div>
-              <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5" id="filterPresetGrid">
-                <button type="button" data-filter="none" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white border border-indigo-400/50">원본</button>
-                <button type="button" data-filter="magicDoc" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">매직 문서</button>
-                <button type="button" data-filter="scanBw" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">흑백 스캔</button>
-                <button type="button" data-filter="grayscale" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">그레이스케일</button>
-                <button type="button" data-filter="vivid" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">비비드</button>
-                <button type="button" data-filter="warm" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">웜 톤</button>
-                <button type="button" data-filter="cool" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">쿨 톤</button>
-                <button type="button" data-filter="sepia" class="filter-preset-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">세피아</button>
+              <div class="grid grid-cols-4 gap-1" id="filterPresetGrid">
+                <button type="button" data-filter="none" class="filter-preset-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white border border-indigo-400/50">원본</button>
+                <button type="button" data-filter="magicDoc" class="filter-preset-btn py-1 px-1.5 rounded-lg text-[11px] font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">매직 문서</button>
+                <button type="button" data-filter="scanBw" class="filter-preset-btn py-1 px-1.5 rounded-lg text-[11px] font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">흑백 스캔</button>
+                <button type="button" data-filter="grayscale" class="filter-preset-btn py-1 px-1.5 rounded-lg text-[11px] font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">그레이</button>
+                <button type="button" data-filter="vivid" class="filter-preset-btn py-1 px-1.5 rounded-lg text-[11px] font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">비비드</button>
+                <button type="button" data-filter="warm" class="filter-preset-btn py-1 px-1.5 rounded-lg text-[11px] font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">웜 톤</button>
+                <button type="button" data-filter="cool" class="filter-preset-btn py-1 px-1.5 rounded-lg text-[11px] font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">쿨 톤</button>
+                <button type="button" data-filter="sepia" class="filter-preset-btn py-1 px-1.5 rounded-lg text-[11px] font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent">세피아</button>
               </div>
             </div>
           </div>
 
-          <div id="tabPanel-resolution" class="studio-tab-panel hidden flex-col gap-3">
-            <div class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-canvasbg-950/90 border border-slate-800 text-center font-mono">
-              <div><div class="text-[10px] font-sans text-slate-400">원본</div><div id="resInfoOrigText" class="text-xs font-bold text-slate-200 mt-0.5">0×0</div></div>
-              <div><div class="text-[10px] font-sans text-slate-400">기준</div><div id="resInfoBaseText" class="text-xs font-bold text-cyan-300 mt-0.5">0×0</div></div>
-              <div><div class="text-[10px] font-sans text-emerald-300">출력</div><div id="resInfoOutText" class="text-xs font-bold text-emerald-300 mt-0.5">0×0</div></div>
+          <div id="tabPanel-resolution" class="studio-tab-panel hidden flex-col gap-2">
+            <div class="grid grid-cols-3 gap-2 p-2 rounded-xl bg-canvasbg-950/90 border border-slate-800 text-center font-mono text-[11px]">
+              <div><span class="text-[10px] font-sans text-slate-400">원본</span> <strong id="resInfoOrigText" class="text-slate-200 ml-1">0×0</strong></div>
+              <div><span class="text-[10px] font-sans text-slate-400">기준</span> <strong id="resInfoBaseText" class="text-cyan-300 ml-1">0×0</strong></div>
+              <div><span class="text-[10px] font-sans text-emerald-300">출력</span> <strong id="resInfoOutText" class="text-emerald-300 ml-1">0×0</strong></div>
             </div>
-            <div class="p-3 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex items-end gap-2">
-              <div class="flex-1"><label class="block text-[11px] text-slate-400 mb-1">가로(px)</label><input id="outWidthInput" type="number" min="16" max="8000" class="w-full px-2.5 py-1.5 rounded-lg bg-canvasbg-900 border border-slate-700 font-mono text-xs text-white" /></div>
-              <button id="lockAspectBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold mb-[1px]">🔒 비율</button>
-              <div class="flex-1"><label class="block text-[11px] text-slate-400 mb-1">세로(px)</label><input id="outHeightInput" type="number" min="16" max="8000" class="w-full px-2.5 py-1.5 rounded-lg bg-canvasbg-900 border border-slate-700 font-mono text-xs text-white" /></div>
+            <div class="p-2.5 rounded-xl bg-canvasbg-950/80 border border-slate-800 flex items-end gap-2">
+              <div class="flex-1"><label class="block text-[10px] text-slate-400 mb-1">가로(px)</label><input id="outWidthInput" type="number" min="16" max="8000" class="w-full px-2 py-1 rounded-lg bg-canvasbg-900 border border-slate-700 font-mono text-xs text-white" /></div>
+              <button id="lockAspectBtn" type="button" class="px-2 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold mb-[1px]">🔒 비율</button>
+              <div class="flex-1"><label class="block text-[10px] text-slate-400 mb-1">세로(px)</label><input id="outHeightInput" type="number" min="16" max="8000" class="w-full px-2 py-1 rounded-lg bg-canvasbg-900 border border-slate-700 font-mono text-xs text-white" /></div>
             </div>
           </div>
 
-          <div id="tabPanel-export" class="studio-tab-panel hidden flex-col gap-3">
-            <div class="p-3.5 rounded-xl bg-canvasbg-950/90 border border-slate-700/80 flex flex-col gap-3">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div><label class="block text-[11px] text-slate-400 mb-1">파일명</label><input id="saveFileNameInput" type="text" value="보정된_이미지" class="w-full px-3 py-1.5 rounded-lg bg-canvasbg-900 border border-slate-700 text-xs text-white" /></div>
-                <div><label class="block text-[11px] text-slate-400 mb-1">포맷</label><select id="outputFormatSelect" class="w-full px-3 py-1.5 rounded-lg bg-canvasbg-900 border border-slate-700 text-xs font-semibold text-cyan-300"><option value="image/jpeg" selected>JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></div>
+          <div id="tabPanel-export" class="studio-tab-panel hidden flex-col gap-2">
+            <div class="p-2.5 rounded-xl bg-canvasbg-950/90 border border-slate-700/80 flex flex-col gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div><label class="block text-[10px] text-slate-400 mb-1">파일명</label><input id="saveFileNameInput" type="text" value="보정된_이미지" class="w-full px-2.5 py-1 rounded-lg bg-canvasbg-900 border border-slate-700 text-xs text-white" /></div>
+                <div><label class="block text-[10px] text-slate-400 mb-1">포맷</label><select id="outputFormatSelect" class="w-full px-2.5 py-1 rounded-lg bg-canvasbg-900 border border-slate-700 text-xs font-semibold text-cyan-300"><option value="image/jpeg" selected>JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></div>
               </div>
-              <div><div class="flex justify-between text-[11px] mb-1"><span class="text-slate-400">압축 품질</span><span id="qualityValText" class="font-mono text-emerald-300">92%</span></div><input id="qualityRange" type="range" min="10" max="100" value="92" class="w-full" /></div>
+              <div><div class="flex justify-between text-[10px] mb-1"><span class="text-slate-400">압축 품질</span><span id="qualityValText" class="font-mono text-emerald-300">92%</span></div><input id="qualityRange" type="range" min="10" max="100" value="92" class="w-full" /></div>
             </div>
           </div>
 
-          <div class="mt-auto pt-1">
-            <button id="downloadImageBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold text-xs sm:text-sm shadow-lg transition">
-              <span id="downloadBtnLabel">보정된 이미지 저장 (JPG · 0×0)</span>
-            </button>
-          </div>
+          <button id="downloadImageBtn" type="button" class="shrink-0 w-full py-2 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold text-xs shadow-lg transition">
+            <span id="downloadBtnLabel">보정된 이미지 저장 (JPG · 0×0)</span>
+          </button>
         </div>
       </div>
     </section>
@@ -332,7 +341,9 @@
       warpMode: 'perspective', curveSubPoints: 3,
       corners: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }],
       edgeControls: [[], [], [], []],
-      selectedHandle: { type: 'corner', index: 0 }, draggingHandle: null,
+      selectedHandle: { type: 'corner', index: 0 },
+      draggingHandle: null,
+      hoveredEdge: -1,
       srcView: { zoom: 1, panX: 0, panY: 0, isPanning: false, panStartX: 0, panStartY: 0, spacePressed: false },
       resView: { zoom: 1, panX: 0, panY: 0, isPanning: false, panStartX: 0, panStartY: 0, comparingOriginal: false },
       aspectMode: 'auto', rotationDeg: 0, flippedH: false, flippedV: false,
@@ -407,17 +418,51 @@
         warning: 'bg-amber-950/95 text-amber-100 border-amber-700/70',
         error: 'bg-rose-950/95 text-rose-100 border-rose-700/70'
       }[type] || 'bg-slate-900 text-white border-slate-700';
-      t.className = `px-4 py-2.5 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${cls}`;
+      t.className = `px-4 py-2 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${cls}`;
       t.textContent = msg;
       els.toastContainer.appendChild(t);
       requestAnimationFrame(() => t.classList.remove('translate-y-2', 'opacity-0'));
-      setTimeout(() => { t.classList.add('translate-y-2', 'opacity-0'); setTimeout(() => t.remove(), 300); }, 3500);
+      setTimeout(() => { t.classList.add('translate-y-2', 'opacity-0'); setTimeout(() => t.remove(), 300); }, 3000);
     }
 
     /**
-     * ============================================================================
-     * AI 보정 엔진: 활자 수평 정렬도 · 줄간격 균일성 · 폰트 높이 일관성 검수 및 제어점 최적화
-     * ============================================================================
+     * 선(Edge) 거리 계산 및 호버/드래그 감지 유틸리티
+     */
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+      let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function findClosestEdge(dispX, dispY, threshold = 16) {
+      const { zoom, panX, panY } = state.srcView;
+      const toDisp = (p) => ({ x: panX + p.x * zoom, y: panY + p.y * zoom });
+      let bestEdge = -1, minDist = threshold;
+
+      for (let eIdx = 0; eIdx < 4; eIdx++) {
+        if (state.warpMode === 'curve') {
+          const poly = [state.corners[eIdx], ...(state.edgeControls[eIdx] || []), state.corners[(eIdx + 1) % 4]];
+          let prev = toDisp(evalPolylineSpline(poly, 0));
+          for (let s = 1; s <= 24; s++) {
+            const curr = toDisp(evalPolylineSpline(poly, s / 24));
+            const d = distToSegment(dispX, dispY, prev.x, prev.y, curr.x, curr.y);
+            if (d < minDist) { minDist = d; bestEdge = eIdx; }
+            prev = curr;
+          }
+        } else {
+          const p1 = toDisp(state.corners[eIdx]), p2 = toDisp(state.corners[(eIdx + 1) % 4]);
+          const d = distToSegment(dispX, dispY, p1.x, p1.y, p2.x, p2.y);
+          if (d < minDist) { minDist = d; bestEdge = eIdx; }
+        }
+      }
+      return bestEdge;
+    }
+
+    /**
+     * AI 보정 엔진 (수평 정렬도 & 줄간격 균일성 최적화)
      */
     function prepareSourceGrayCache() {
       if (!state.imageLoaded) return;
@@ -429,79 +474,44 @@
       const g = c.getContext('2d'); g.drawImage(state.sourceImg, 0, 0, w, h);
       const rgba = g.getImageData(0, 0, w, h).data;
       const gray = new Float32Array(w * h);
-      for (let i = 0; i < w * h; i++) {
-        gray[i] = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
-      }
-      state.srcGrayCache = gray;
-      state.srcGrayW = w;
-      state.srcGrayH = h;
-      state.srcGrayScale = scale;
+      for (let i = 0; i < w * h; i++) gray[i] = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
+      state.srcGrayCache = gray; state.srcGrayW = w; state.srcGrayH = h; state.srcGrayScale = scale;
     }
 
-    /**
-     * 주어진 제어점 상태에서 저해상도 워핑 결과를 생성해
-     * 1) 가로 수평 투영 프로파일 분산 (글자 줄이 얼마나 똑바로 일직선인지)
-     * 2) 좌·중·우 구간별 텍스트 줄 피치(줄간격) 균일성을 종합 점수(0~100)로 평가
-     */
     function evaluateTextRectificationScore(corners, edgeControls) {
-      const gw = state.srcGrayW, gh = state.srcGrayH, scale = state.srcGrayScale;
-      const gray = state.srcGrayCache;
+      const gw = state.srcGrayW, gh = state.srcGrayH, scale = state.srcGrayScale, gray = state.srcGrayCache;
       if (!gray) return 0;
-
       const evalW = 180, evalH = 140;
       const lut = buildCurveLUTsFrom(corners, edgeControls, 48);
-      const rowSums = new Float32Array(evalH);
-      const rowEdge = new Float32Array(evalH);
+      const rowSums = new Float32Array(evalH), rowEdge = new Float32Array(evalH);
       const invW = 1 / (evalW - 1), invH = 1 / (evalH - 1);
-
       let prevVal = 0;
       for (let y = 0; y < evalH; y++) {
-        const v = y * invH;
-        let sum = 0, edge = 0;
+        const v = y * invH; let sum = 0, edge = 0;
         for (let x = 0; x < evalW; x++) {
-          const u = x * invW;
-          const sp = evalCoonsPatch(lut, u, v);
+          const sp = evalCoonsPatch(lut, x * invW, v);
           const sx = sp.x * scale, sy = sp.y * scale;
           if (sx >= 0 && sx < gw - 1 && sy >= 0 && sy < gh - 1) {
-            const x0 = sx | 0, y0 = sy | 0;
-            const px = gray[y0 * gw + x0];
-            sum += px;
-            if (x > 0) edge += Math.abs(px - prevVal);
-            prevVal = px;
+            const px = gray[(sy | 0) * gw + (sx | 0)];
+            sum += px; if (x > 0) edge += Math.abs(px - prevVal); prevVal = px;
           }
         }
-        rowSums[y] = sum / evalW;
-        rowEdge[y] = edge / evalW;
+        rowSums[y] = sum / evalW; rowEdge[y] = edge / evalW;
       }
-
-      // 1) 수평 엣지 프로파일의 분산(텍스트 줄이 수평으로 똑바로 펴질수록 줄 구간과 여백 구간의 대비/분산이 커짐)
-      let meanE = 0;
-      for (let y = 0; y < evalH; y++) meanE += rowEdge[y];
-      meanE /= evalH;
-      let varE = 0;
-      for (let y = 0; y < evalH; y++) { const d = rowEdge[y] - meanE; varE += d * d; }
-      varE /= evalH;
-
-      // 2) 행 밝기 프로파일 분산(배경과 글자 줄의 구분이 뚜렷할수록 증가)
-      let meanS = 0;
-      for (let y = 0; y < evalH; y++) meanS += rowSums[y];
-      meanS /= evalH;
-      let varS = 0;
-      for (let y = 0; y < evalH; y++) { const d = rowSums[y] - meanS; varS += d * d; }
-      varS /= evalH;
-
-      return varE * 0.7 + varS * 0.3;
+      let meanE = 0, meanS = 0;
+      for (let y = 0; y < evalH; y++) { meanE += rowEdge[y]; meanS += rowSums[y]; }
+      meanE /= evalH; meanS /= evalH;
+      let varE = 0, varS = 0;
+      for (let y = 0; y < evalH; y++) { varE += (rowEdge[y] - meanE) ** 2; varS += (rowSums[y] - meanS) ** 2; }
+      return (varE / evalH) * 0.7 + (varS / evalH) * 0.3;
     }
 
     async function runAiCurveOptimization() {
       if (!state.imageLoaded) return;
       if (!state.srcGrayCache) prepareSourceGrayCache();
-
       els.aiProgressOverlay.classList.remove('hidden');
       els.aiOptimizeBtn.disabled = true;
-
-      // UI 페인팅 양보
-      await new Promise((r) => setTimeout(r, 40));
+      await new Promise(r => setTimeout(r, 30));
 
       const beforeScore = evaluateTextRectificationScore(state.corners, state.edgeControls);
       const baseH = Math.max(
@@ -509,72 +519,42 @@
         Math.hypot(state.corners[2].x - state.corners[1].x, state.corners[2].y - state.corners[1].y)
       );
       const maxShift = Math.round(baseH * 0.22);
-
-      // 현재 4꼭지점을 기준으로 1, 3, 5개 제어점 후보 중 최적 곡률 탐색
-      const candidatesN = [1, 3, 5];
-      let bestN = 3;
-      let bestControls = state.edgeControls;
-      let bestScore = beforeScore;
-
-      const makeSymmetricEdgeControls = (n, topArch, botArch) => {
-        return [0, 1, 2, 3].map((edgeIdx) => {
-          const p0 = state.corners[edgeIdx];
-          const p1 = state.corners[(edgeIdx + 1) % 4];
-          const arr = [];
-          for (let i = 1; i <= n; i++) {
-            const t = i / (n + 1);
-            const arch = Math.sin(t * Math.PI);
-            let ox = 0, oy = 0;
-            if (edgeIdx === 0) oy = topArch * arch;
-            else if (edgeIdx === 2) oy = botArch * arch;
-            arr.push({
-              x: Math.round(p0.x + (p1.x - p0.x) * t + ox),
-              y: Math.round(p0.y + (p1.y - p0.y) * t + oy)
-            });
-          }
-          return arr;
-        });
-      };
-
-      // 1단계: Coarse 전역 탐색 (상단/하단 볼록·오목 아치)
       const step = Math.max(12, Math.round(maxShift / 5));
-      for (const n of candidatesN) {
-        els.aiProgressText.textContent = `변당 ${n}점 모델로 수평 정렬/줄간격 탐색 중...`;
-        await new Promise((r) => setTimeout(r, 10));
 
+      let bestN = 3, bestControls = state.edgeControls, bestScore = beforeScore;
+      const makeControls = (n, topArch, botArch) => [0, 1, 2, 3].map(edgeIdx => {
+        const p0 = state.corners[edgeIdx], p1 = state.corners[(edgeIdx + 1) % 4];
+        return Array.from({ length: n }, (_, i) => {
+          const t = (i + 1) / (n + 1), arch = Math.sin(t * Math.PI);
+          const oy = edgeIdx === 0 ? topArch * arch : edgeIdx === 2 ? botArch * arch : 0;
+          return { x: Math.round(p0.x + (p1.x - p0.x) * t), y: Math.round(p0.y + (p1.y - p0.y) * t + oy) };
+        });
+      });
+
+      for (const n of [1, 3, 5]) {
+        els.aiProgressText.textContent = `변당 ${n}점 모델로 수평 정렬/줄간격 탐색 중...`;
+        await new Promise(r => setTimeout(r, 10));
         for (let topArch = -maxShift; topArch <= maxShift; topArch += step) {
           for (let botArch = -maxShift; botArch <= maxShift; botArch += step) {
-            const ec = makeSymmetricEdgeControls(n, topArch, botArch);
+            const ec = makeControls(n, topArch, botArch);
             const sc = evaluateTextRectificationScore(state.corners, ec);
-            if (sc > bestScore) {
-              bestScore = sc;
-              bestN = n;
-              bestControls = ec;
-            }
+            if (sc > bestScore) { bestScore = sc; bestN = n; bestControls = ec; }
           }
         }
       }
 
-      // 2단계: Fine 미세 탐색 (각 상·하단 제어점 개별 Y 위치 조정)
-      els.aiProgressText.textContent = `선택된 ${bestN}점 모델 미세 조정 중...`;
-      await new Promise((r) => setTimeout(r, 10));
-
-      const refined = bestControls.map((arr) => arr.map((p) => ({ ...p })));
-      const fineSteps = [Math.round(step * 0.5), Math.round(step * 0.25), 4];
-      for (const fs of fineSteps) {
+      const refined = bestControls.map(arr => arr.map(p => ({ ...p })));
+      for (const fs of [Math.round(step * 0.5), Math.round(step * 0.25), 4]) {
         if (fs < 2) continue;
         for (const eIdx of [0, 2]) {
           for (let sIdx = 0; sIdx < refined[eIdx].length; sIdx++) {
-            let localBestY = refined[eIdx][sIdx].y;
+            let bestY = refined[eIdx][sIdx].y;
             for (const dy of [-fs, fs]) {
-              refined[eIdx][sIdx].y = Math.max(0, Math.min(state.srcHeight, localBestY + dy));
+              refined[eIdx][sIdx].y = Math.max(0, Math.min(state.srcHeight, bestY + dy));
               const sc = evaluateTextRectificationScore(state.corners, refined);
-              if (sc > bestScore) {
-                bestScore = sc;
-                localBestY = refined[eIdx][sIdx].y;
-              }
+              if (sc > bestScore) { bestScore = sc; bestY = refined[eIdx][sIdx].y; }
             }
-            refined[eIdx][sIdx].y = localBestY;
+            refined[eIdx][sIdx].y = bestY;
           }
         }
       }
@@ -590,21 +570,17 @@
       const normBefore = Math.min(99, Math.round(45 + Math.sqrt(beforeScore) * 1.4));
       const normAfter = Math.min(99, Math.round(45 + Math.sqrt(bestScore) * 1.4));
       els.aiScoreBadge.classList.remove('hidden');
-      els.aiScoreBadge.textContent = `정렬 점수: ${normBefore} → ${normAfter}점 (변당 ${bestN}점)`;
-
-      showToast(`✨ AI 보정 완료! 활자 수평 정렬 점수 ${normBefore}점 → ${normAfter}점 (변당 ${bestN}개 최적화)`, 'success');
+      els.aiScoreBadge.textContent = `정렬 ${normBefore}→${normAfter}점 (${bestN}점)`;
+      showToast(`✨ AI 보정 완료! 정렬 점수 ${normBefore}→${normAfter}점 (변당 ${bestN}개 최적화)`, 'success');
     }
-
     els.aiOptimizeBtn.addEventListener('click', runAiCurveOptimization);
 
     /**
-     * ============================================================================
-     * 곡선 매핑 유틸리티 (Catmull-Rom Spline + Coons Patch)
-     * ============================================================================
+     * 곡선 매핑 (Catmull-Rom Spline + Coons Patch)
      */
     function initEdgeControlsFromCorners() {
       const n = state.curveSubPoints;
-      state.edgeControls = [0, 1, 2, 3].map((edgeIdx) => {
+      state.edgeControls = [0, 1, 2, 3].map(edgeIdx => {
         const p0 = state.corners[edgeIdx], p1 = state.corners[(edgeIdx + 1) % 4];
         return Array.from({ length: n }, (_, i) => {
           const t = (i + 1) / (n + 1);
@@ -616,11 +592,10 @@
     function setWarpMode(mode, notify = true) {
       state.warpMode = mode;
       const isCurve = mode === 'curve';
-      els.modePerspectiveBtn.className = !isCurve ? 'px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-semibold border border-cyan-400/60 transition' : 'px-2.5 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 font-medium border border-slate-700 transition';
-      els.modeCurveBtn.className = isCurve ? 'px-2.5 py-1 rounded-lg bg-fuchsia-600 text-white font-semibold border border-fuchsia-400/60 transition' : 'px-2.5 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 font-medium border border-slate-700 transition';
+      els.modePerspectiveBtn.className = !isCurve ? 'px-2 py-1 rounded-lg bg-cyan-600 text-white font-semibold border border-cyan-400/60 text-[11px] transition' : 'px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 font-medium border border-slate-700 text-[11px] transition';
+      els.modeCurveBtn.className = isCurve ? 'px-2 py-1 rounded-lg bg-fuchsia-600 text-white font-semibold border border-fuchsia-400/60 text-[11px] transition' : 'px-2 py-1 rounded-lg bg-canvasbg-800 hover:bg-slate-700 text-slate-300 font-medium border border-slate-700 text-[11px] transition';
       els.curveControlsGroup.classList.toggle('hidden', !isCurve);
       els.curveControlsGroup.classList.toggle('flex', isCurve);
-      els.sourceGuideText.innerHTML = isCurve ? '<strong>파란색(꼭지점)</strong>으로 틀 고정 · <strong>분홍색(제어점)</strong> 또는 <strong>✨ AI 보정</strong>' : '<strong>1~4번 꼭지점</strong> 드래그 이동';
       if (isCurve && state.edgeControls[0].length !== state.curveSubPoints) initEdgeControlsFromCorners();
       if (state.imageLoaded) { drawSourceViewport(); rebuildWarpedBaseAndRender(); }
       if (notify) showToast(isCurve ? '곡선 매핑 모드 활성화' : '4점 직선 원근 모드 활성화', 'info');
@@ -645,7 +620,7 @@
     }
 
     function buildCurveLUTsFrom(corners, edgeControls, samples = 96) {
-      const getPoly = (idx) => [corners[idx], ...(edgeControls[idx] || []), corners[(idx + 1) % 4]];
+      const getPoly = idx => [corners[idx], ...(edgeControls[idx] || []), corners[(idx + 1) % 4]];
       const topPts = getPoly(0), rightPts = getPoly(1), botPts = [...getPoly(2)].reverse(), leftPts = [...getPoly(3)].reverse();
       const top = new Array(samples + 1), bot = new Array(samples + 1), left = new Array(samples + 1), right = new Array(samples + 1);
       for (let i = 0; i <= samples; i++) {
@@ -673,11 +648,11 @@
     }
 
     /**
-     * 탭, 이미지 로드, 샘플 생성
+     * 탭 전환, 이미지 로드, 샘플 생성
      */
     document.querySelectorAll('.studio-tab-btn').forEach(btn => btn.addEventListener('click', () => {
-      document.querySelectorAll('.studio-tab-btn').forEach(b => b.className = 'studio-tab-btn py-2.5 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent');
-      btn.className = 'studio-tab-btn py-2.5 px-2 text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10';
+      document.querySelectorAll('.studio-tab-btn').forEach(b => b.className = 'studio-tab-btn py-2 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent');
+      btn.className = 'studio-tab-btn py-2 px-2 text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10';
       document.querySelectorAll('.studio-tab-panel').forEach(p => { p.classList.add('hidden'); p.classList.remove('flex'); });
       const active = document.getElementById(`tabPanel-${btn.dataset.tab}`);
       if (active) { active.classList.remove('hidden'); active.classList.add('flex'); }
@@ -700,18 +675,19 @@
         els.aiScoreBadge.classList.add('hidden');
 
         prepareSourceGrayCache();
-        fitSourceView();
-
-        if (presetCurve) {
-          state.corners = presetCurve.corners;
-          state.curveSubPoints = presetCurve.subPoints;
-          els.curveSubPointsSelect.value = String(presetCurve.subPoints);
-          state.edgeControls = presetCurve.edgeControls;
-          setWarpMode('curve', false);
-          showToast('책 곡면 샘플이 로드되었습니다. 상단의 ✨ AI 보정 버튼을 눌러보세요!', 'success');
-        } else if (autoScan) {
-          runAutoCornerScan();
-        }
+        requestAnimationFrame(() => {
+          fitSourceView();
+          if (presetCurve) {
+            state.corners = presetCurve.corners;
+            state.curveSubPoints = presetCurve.subPoints;
+            els.curveSubPointsSelect.value = String(presetCurve.subPoints);
+            state.edgeControls = presetCurve.edgeControls;
+            setWarpMode('curve', false);
+            showToast('책 곡면 샘플이 로드되었습니다. 선을 드래그하거나 ✨ AI 보정을 눌러보세요!', 'success');
+          } else if (autoScan) {
+            runAutoCornerScan();
+          }
+        });
       };
       img.src = dataUrl;
     }
@@ -727,7 +703,7 @@
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
       g.fillStyle = '#1e293b'; g.fillRect(0, 0, w, h);
       const x0 = 150, x1 = 1130, y0 = 170, y1 = 750;
-      const bulge = (u) => Math.sin(u * Math.PI) * 78;
+      const bulge = u => Math.sin(u * Math.PI) * 78;
       const mapBook = (u, v) => { const yt = y0 - bulge(u) * 0.85, yb = y1 + bulge(u) * 0.55; return { x: x0 + (x1 - x0) * u, y: yt + (yb - yt) * v }; };
       g.fillStyle = '#f8fafc'; g.beginPath();
       for (let i = 0; i <= 40; i++) { const p = mapBook(i / 40, 0); i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y); }
@@ -745,7 +721,6 @@
         band(0.06, 0.45, v, v + 0.025, r % 3 === 0 ? '#0f172a' : '#475569');
         band(0.55, 0.94, v, v + 0.025, r % 4 === 0 ? '#0f172a' : '#475569');
       }
-      // 의도적으로 직선 제어점 상태로 로드 -> 'AI 보정' 테스트 용이
       const corners = [mapBook(0, 0), mapBook(1, 0), mapBook(1, 1), mapBook(0, 1)];
       const edgeControls = [0, 1, 2, 3].map(e => {
         const p0 = corners[e], p1 = corners[(e + 1) % 4];
@@ -783,27 +758,50 @@
     });
 
     /**
-     * 원본/결과 뷰어 렌더링 & 이벤트
+     * 원본 뷰어 렌더링 & Ctrl+휠 확대/축소 & 점/선 드래그
      */
-    function resizeSourceViewportCanvas() { const r = els.sourceViewport.getBoundingClientRect(); els.sourceCanvas.width = Math.max(280, Math.floor(r.width)); els.sourceCanvas.height = Math.max(320, Math.floor(r.height)); }
+    function resizeSourceViewportCanvas() {
+      const r = els.sourceViewport.getBoundingClientRect();
+      els.sourceCanvas.width = Math.max(200, Math.floor(r.width));
+      els.sourceCanvas.height = Math.max(200, Math.floor(r.height));
+    }
+
     function fitSourceView() {
-      if (!state.imageLoaded) return; resizeSourceViewportCanvas();
-      state.srcView.zoom = Math.max(0.05, Math.min((els.sourceCanvas.width - 44) / state.srcWidth, (els.sourceCanvas.height - 44) / state.srcHeight));
-      state.srcView.panX = (els.sourceCanvas.width - state.srcWidth * state.srcView.zoom) * 0.5;
-      state.srcView.panY = (els.sourceCanvas.height - state.srcHeight * state.srcView.zoom) * 0.5;
+      if (!state.imageLoaded) return;
+      resizeSourceViewportCanvas();
+      const cw = els.sourceCanvas.width, ch = els.sourceCanvas.height;
+      state.srcView.zoom = Math.max(0.05, Math.min((cw - 36) / state.srcWidth, (ch - 36) / state.srcHeight));
+      state.srcView.panX = (cw - state.srcWidth * state.srcView.zoom) * 0.5;
+      state.srcView.panY = (ch - state.srcHeight * state.srcView.zoom) * 0.5;
       drawSourceViewport();
     }
+
+    function setSourceZoomCentered(newZoom, anchorX = null, anchorY = null) {
+      if (!state.imageLoaded) return;
+      const clamped = Math.max(0.1, Math.min(8.0, newZoom));
+      const cx = anchorX !== null ? anchorX : els.sourceCanvas.width * 0.5;
+      const cy = anchorY !== null ? anchorY : els.sourceCanvas.height * 0.5;
+      const ix = (cx - state.srcView.panX) / state.srcView.zoom;
+      const iy = (cy - state.srcView.panY) / state.srcView.zoom;
+      state.srcView.zoom = clamped;
+      state.srcView.panX = cx - ix * clamped;
+      state.srcView.panY = cy - iy * clamped;
+      drawSourceViewport();
+    }
+
     function drawSourceViewport() {
       if (!state.imageLoaded) return;
       const { zoom, panX, panY } = state.srcView;
-      const toDisp = (p) => ({ x: panX + p.x * zoom, y: panY + p.y * zoom });
+      const toDisp = p => ({ x: panX + p.x * zoom, y: panY + p.y * zoom });
       els.srcZoomText.textContent = `${Math.round(zoom * 100)}%`;
+
       srcCtx.clearRect(0, 0, els.sourceCanvas.width, els.sourceCanvas.height);
       srcCtx.drawImage(state.sourceImg, panX, panY, state.srcWidth * zoom, state.srcHeight * zoom);
       srcCtx.save();
+
       if (state.warpMode === 'curve') {
         const lut = buildCurveLUTsFrom(state.corners, state.edgeControls, 48);
-        srcCtx.strokeStyle = 'rgba(232,121,249,0.35)'; srcCtx.lineWidth = 1;
+        srcCtx.strokeStyle = 'rgba(232,121,249,0.32)'; srcCtx.lineWidth = 1;
         for (let i = 1; i <= 5; i++) {
           const t = i / 6;
           srcCtx.beginPath(); for (let s = 0; s <= 24; s++) { const p = toDisp(evalCoonsPatch(lut, t, s / 24)); s === 0 ? srcCtx.moveTo(p.x, p.y) : srcCtx.lineTo(p.x, p.y); } srcCtx.stroke();
@@ -815,16 +813,40 @@
         for (let i = lut.bot.length - 1; i >= 0; i--) { const p = toDisp(lut.bot[i]); srcCtx.lineTo(p.x, p.y); }
         for (let i = lut.left.length - 1; i >= 0; i--) { const p = toDisp(lut.left[i]); srcCtx.lineTo(p.x, p.y); }
         srcCtx.closePath(); srcCtx.stroke();
-        state.edgeControls.forEach((arr, eIdx) => arr.forEach((pt, sIdx) => {
-          const p = toDisp(pt);
-          srcCtx.beginPath(); srcCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
-          srcCtx.fillStyle = '#c026d3'; srcCtx.fill(); srcCtx.lineWidth = 2; srcCtx.strokeStyle = '#fff'; srcCtx.stroke();
-        }));
       } else {
         const pts = state.corners.map(toDisp);
         srcCtx.strokeStyle = '#38bdf8'; srcCtx.lineWidth = 2.5; srcCtx.beginPath();
         srcCtx.moveTo(pts[0].x, pts[0].y); pts.slice(1).forEach(p => srcCtx.lineTo(p.x, p.y)); srcCtx.closePath(); srcCtx.stroke();
       }
+
+      // 선 호버 / 드래그 시 노란색 하이라이트
+      const hlEdge = (state.draggingHandle && state.draggingHandle.type === 'edgeLine')
+        ? state.draggingHandle.edge
+        : state.hoveredEdge;
+      if (hlEdge !== -1) {
+        srcCtx.strokeStyle = '#facc15';
+        srcCtx.lineWidth = 4.5;
+        srcCtx.beginPath();
+        if (state.warpMode === 'curve') {
+          const poly = [state.corners[hlEdge], ...(state.edgeControls[hlEdge] || []), state.corners[(hlEdge + 1) % 4]];
+          for (let s = 0; s <= 32; s++) { const p = toDisp(evalPolylineSpline(poly, s / 32)); s === 0 ? srcCtx.moveTo(p.x, p.y) : srcCtx.lineTo(p.x, p.y); }
+        } else {
+          const p1 = toDisp(state.corners[hlEdge]), p2 = toDisp(state.corners[(hlEdge + 1) % 4]);
+          srcCtx.moveTo(p1.x, p1.y); srcCtx.lineTo(p2.x, p2.y);
+        }
+        srcCtx.stroke();
+      }
+
+      // 곡선 제어점(분홍색)
+      if (state.warpMode === 'curve') {
+        state.edgeControls.forEach(arr => arr.forEach(pt => {
+          const p = toDisp(pt);
+          srcCtx.beginPath(); srcCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+          srcCtx.fillStyle = '#c026d3'; srcCtx.fill(); srcCtx.lineWidth = 2; srcCtx.strokeStyle = '#fff'; srcCtx.stroke();
+        }));
+      }
+
+      // 꼭지점(파란색)
       state.corners.forEach((c, idx) => {
         const p = toDisp(c);
         srcCtx.beginPath(); srcCtx.arc(p.x, p.y, 11, 0, Math.PI * 2);
@@ -836,59 +858,231 @@
     }
 
     function getSrcPt(e) {
-      const r = els.sourceCanvas.getBoundingClientRect(); const dx = e.clientX - r.left, dy = e.clientY - r.top;
+      const r = els.sourceCanvas.getBoundingClientRect();
+      const dx = e.clientX - r.left, dy = e.clientY - r.top;
       return { dispX: dx, dispY: dy, srcX: (dx - state.srcView.panX) / state.srcView.zoom, srcY: (dy - state.srcView.panY) / state.srcView.zoom };
     }
+
+    // 원본 뷰어 Ctrl + 마우스 휠 확대/축소
+    els.sourceCanvas.addEventListener('wheel', (e) => {
+      if (!state.imageLoaded) return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const r = els.sourceCanvas.getBoundingClientRect();
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        setSourceZoomCentered(state.srcView.zoom * factor, e.clientX - r.left, e.clientY - r.top);
+      }
+    }, { passive: false });
+
+    els.sourceCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
     els.sourceCanvas.addEventListener('pointerdown', (e) => {
-      if (!state.imageLoaded) return; const pt = getSrcPt(e);
+      if (!state.imageLoaded) return;
+      const pt = getSourcePt(e);
+
+      // 우클릭/중간버튼 또는 Space바 이동(Pan)
+      if (e.button === 1 || e.button === 2 || state.srcView.spacePressed) {
+        state.srcView.isPanning = true;
+        state.srcView.panStartX = pt.dispX - state.srcView.panX;
+        state.srcView.panStartY = pt.dispY - state.srcView.panY;
+        els.sourceCanvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      // 1) 곡선 제어점 히트 테스트
       if (state.warpMode === 'curve') {
-        for (let eIdx = 0; eIdx < 4; eIdx++) for (let sIdx = 0; sIdx < state.edgeControls[eIdx].length; sIdx++) {
-          const c = state.edgeControls[eIdx][sIdx];
-          if (Math.hypot(state.srcView.panX + c.x * state.srcView.zoom - pt.dispX, state.srcView.panY + c.y * state.srcView.zoom - pt.dispY) < 22) {
-            state.draggingHandle = { type: 'edge', edge: eIdx, sub: sIdx }; els.sourceCanvas.setPointerCapture(e.pointerId); return;
+        for (let eIdx = 0; eIdx < 4; eIdx++) {
+          for (let sIdx = 0; sIdx < state.edgeControls[eIdx].length; sIdx++) {
+            const c = state.edgeControls[eIdx][sIdx];
+            if (Math.hypot(state.srcView.panX + c.x * state.srcView.zoom - pt.dispX, state.srcView.panY + c.y * state.srcView.zoom - pt.dispY) < 18) {
+              state.draggingHandle = { type: 'edge', edge: eIdx, sub: sIdx };
+              els.sourceCanvas.setPointerCapture(e.pointerId);
+              return;
+            }
           }
         }
       }
-      let best = -1, minD = 30;
-      state.corners.forEach((c, i) => { const d = Math.hypot(state.srcView.panX + c.x * state.srcView.zoom - pt.dispX, state.srcView.panY + c.y * state.srcView.zoom - pt.dispY); if (d < minD) { minD = d; best = i; } });
-      if (best !== -1) { state.draggingHandle = { type: 'corner', index: best }; els.sourceCanvas.setPointerCapture(e.pointerId); }
+
+      // 2) 꼭지점 히트 테스트
+      let best = -1, minD = 22;
+      state.corners.forEach((c, i) => {
+        const d = Math.hypot(state.srcView.panX + c.x * state.srcView.zoom - pt.dispX, state.srcView.panY + c.y * state.srcView.zoom - pt.dispY);
+        if (d < minD) { minD = d; best = i; }
+      });
+      if (best !== -1) {
+        state.draggingHandle = { type: 'corner', index: best };
+        els.sourceCanvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      // 3) 선(Edge) 전체 히트 테스트
+      const hitEdge = findClosestEdge(pt.dispX, pt.dispY, 16);
+      if (hitEdge !== -1) {
+        const c1Idx = hitEdge, c2Idx = (hitEdge + 1) % 4;
+        state.draggingHandle = {
+          type: 'edgeLine',
+          edge: hitEdge,
+          startSrcX: pt.srcX,
+          startSrcY: pt.srcY,
+          origC1: { ...state.corners[c1Idx] },
+          origC2: { ...state.corners[c2Idx] },
+          origControls: (state.edgeControls[hitEdge] || []).map(p => ({ ...p }))
+        };
+        els.sourceCanvas.setPointerCapture(e.pointerId);
+        drawSourceViewport();
+        return;
+      }
     });
+
     els.sourceCanvas.addEventListener('pointermove', (e) => {
-      if (!state.draggingHandle) return; const pt = getSrcPt(e);
+      if (!state.imageLoaded) return;
+      const pt = getSourcePt(e);
+
+      if (state.srcView.isPanning) {
+        state.srcView.panX = pt.dispX - state.srcView.panStartX;
+        state.srcView.panY = pt.dispY - state.srcView.panStartY;
+        drawSourceViewport();
+        return;
+      }
+
+      if (!state.draggingHandle) {
+        const hovered = findClosestEdge(pt.dispX, pt.dispY, 16);
+        if (hovered !== state.hoveredEdge) {
+          state.hoveredEdge = hovered;
+          els.sourceCanvas.style.cursor = hovered !== -1 ? 'move' : 'default';
+          drawSourceViewport();
+        }
+        return;
+      }
+
+      // 선 전체 이동
+      if (state.draggingHandle.type === 'edgeLine') {
+        const dh = state.draggingHandle;
+        const dx = pt.srcX - dh.startSrcX, dy = pt.srcY - dh.startSrcY;
+        const allPts = [dh.origC1, dh.origC2, ...dh.origControls];
+        const minX = Math.min(...allPts.map(p => p.x)), maxX = Math.max(...allPts.map(p => p.x));
+        const minY = Math.min(...allPts.map(p => p.y)), maxY = Math.max(...allPts.map(p => p.y));
+        const cdx = Math.max(-minX, Math.min(state.srcWidth - maxX, dx));
+        const cdy = Math.max(-minY, Math.min(state.srcHeight - maxY, dy));
+
+        state.corners[dh.edge] = { x: Math.round(dh.origC1.x + cdx), y: Math.round(dh.origC1.y + cdy) };
+        state.corners[(dh.edge + 1) % 4] = { x: Math.round(dh.origC2.x + cdx), y: Math.round(dh.origC2.y + cdy) };
+        if (state.edgeControls[dh.edge]) {
+          state.edgeControls[dh.edge] = dh.origControls.map(p => ({ x: Math.round(p.x + cdx), y: Math.round(p.y + cdy) }));
+        }
+        drawSourceViewport(); rebuildWarpedBaseAndRender();
+        return;
+      }
+
+      // 개별 점 이동
       const nx = Math.max(0, Math.min(state.srcWidth, Math.round(pt.srcX)));
       const ny = Math.max(0, Math.min(state.srcHeight, Math.round(pt.srcY)));
       if (state.draggingHandle.type === 'corner') state.corners[state.draggingHandle.index] = { x: nx, y: ny };
       else state.edgeControls[state.draggingHandle.edge][state.draggingHandle.sub] = { x: nx, y: ny };
       drawSourceViewport(); rebuildWarpedBaseAndRender();
     });
-    els.sourceCanvas.addEventListener('pointerup', () => state.draggingHandle = null);
+
+    els.sourceCanvas.addEventListener('pointerup', () => {
+      state.srcView.isPanning = false;
+      if (state.draggingHandle) { state.draggingHandle = null; drawSourceViewport(); }
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) state.srcView.spacePressed = true;
+    });
+    window.addEventListener('keyup', e => { if (e.code === 'Space') state.srcView.spacePressed = false; });
+
     document.getElementById('srcZoomFitBtn').addEventListener('click', fitSourceView);
-    document.getElementById('srcZoomInBtn').addEventListener('click', () => { state.srcView.zoom *= 1.2; drawSourceViewport(); });
-    document.getElementById('srcZoomOutBtn').addEventListener('click', () => { state.srcView.zoom /= 1.2; drawSourceViewport(); });
-    document.getElementById('srcZoom100Btn').addEventListener('click', () => { state.srcView.zoom = 1; drawSourceViewport(); });
+    document.getElementById('srcZoomInBtn').addEventListener('click', () => setSourceZoomCentered(state.srcView.zoom * 1.25));
+    document.getElementById('srcZoomOutBtn').addEventListener('click', () => setSourceZoomCentered(state.srcView.zoom / 1.25));
+    document.getElementById('srcZoom100Btn').addEventListener('click', () => setSourceZoomCentered(1.0));
+
+    /**
+     * 결과 뷰어 렌더링 & Ctrl+휠 확대/축소 & 드래그 이동
+     */
+    function resizeResultViewportCanvas() {
+      const r = els.resultViewport.getBoundingClientRect();
+      els.resultCanvas.width = Math.max(200, Math.floor(r.width));
+      els.resultCanvas.height = Math.max(160, Math.floor(r.height));
+    }
 
     function fitResultView() {
       const target = state.resView.comparingOriginal ? state.sourceImg : state.finalOutputCanvas;
       if (!target) return;
-      const r = els.resultViewport.getBoundingClientRect(); els.resultCanvas.width = Math.max(260, Math.floor(r.width)); els.resultCanvas.height = Math.max(220, Math.floor(r.height));
+      resizeResultViewportCanvas();
       const tw = target.naturalWidth || target.width, th = target.naturalHeight || target.height;
       state.resView.zoom = Math.max(0.05, Math.min((els.resultCanvas.width - 24) / tw, (els.resultCanvas.height - 24) / th));
       state.resView.panX = (els.resultCanvas.width - tw * state.resView.zoom) * 0.5;
       state.resView.panY = (els.resultCanvas.height - th * state.resView.zoom) * 0.5;
       drawResultViewport();
     }
+
+    function setResultZoomCentered(newZoom, ax = null, ay = null) {
+      const target = state.resView.comparingOriginal ? state.sourceImg : state.finalOutputCanvas;
+      if (!target) return;
+      const clamped = Math.max(0.1, Math.min(8.0, newZoom));
+      const cx = ax !== null ? ax : els.resultCanvas.width * 0.5;
+      const cy = ay !== null ? ay : els.resultCanvas.height * 0.5;
+      const ix = (cx - state.resView.panX) / state.resView.zoom;
+      const iy = (cy - state.resView.panY) / state.resView.zoom;
+      state.resView.zoom = clamped;
+      state.resView.panX = cx - ix * clamped;
+      state.resView.panY = cy - iy * clamped;
+      drawResultViewport();
+    }
+
     function drawResultViewport() {
-      const target = state.resView.comparingOriginal ? state.sourceImg : state.finalOutputCanvas; if (!target) return;
+      const target = state.resView.comparingOriginal ? state.sourceImg : state.finalOutputCanvas;
+      if (!target) return;
       const tw = target.naturalWidth || target.width, th = target.naturalHeight || target.height;
       els.resZoomText.textContent = `${Math.round(state.resView.zoom * 100)}%`;
       resCtx.clearRect(0, 0, els.resultCanvas.width, els.resultCanvas.height);
       resCtx.drawImage(target, state.resView.panX, state.resView.panY, tw * state.resView.zoom, th * state.resView.zoom);
     }
-    document.getElementById('resZoomFitBtn').addEventListener('click', fitResultView);
-    document.getElementById('resZoomInBtn').addEventListener('click', () => { state.resView.zoom *= 1.2; drawResultViewport(); });
-    document.getElementById('resZoomOutBtn').addEventListener('click', () => { state.resView.zoom /= 1.2; drawResultViewport(); });
-    document.getElementById('resZoom100Btn').addEventListener('click', () => { state.resView.zoom = 1; drawResultViewport(); });
 
+    // 결과 뷰어 Ctrl + 마우스 휠 확대/축소
+    els.resultCanvas.addEventListener('wheel', (e) => {
+      if (!state.finalOutputCanvas) return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const r = els.resultCanvas.getBoundingClientRect();
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        setResultZoomCentered(state.resView.zoom * factor, e.clientX - r.left, e.clientY - r.top);
+      }
+    }, { passive: false });
+
+    els.resultCanvas.addEventListener('pointerdown', (e) => {
+      if (!state.finalOutputCanvas) return;
+      const r = els.resultCanvas.getBoundingClientRect();
+      state.resView.isPanning = true;
+      state.resView.panStartX = (e.clientX - r.left) - state.resView.panX;
+      state.resView.panStartY = (e.clientY - r.top) - state.resView.panY;
+      els.resultCanvas.setPointerCapture(e.pointerId);
+    });
+    els.resultCanvas.addEventListener('pointermove', (e) => {
+      if (!state.resView.isPanning) return;
+      const r = els.resultCanvas.getBoundingClientRect();
+      state.resView.panX = (e.clientX - r.left) - state.resView.panStartX;
+      state.resView.panY = (e.clientY - r.top) - state.resView.panStartY;
+      drawResultViewport();
+    });
+    els.resultCanvas.addEventListener('pointerup', () => state.resView.isPanning = false);
+    els.resultCanvas.addEventListener('pointercancel', () => state.resView.isPanning = false);
+
+    document.getElementById('resZoomFitBtn').addEventListener('click', fitResultView);
+    document.getElementById('resZoomInBtn').addEventListener('click', () => setResultZoomCentered(state.resView.zoom * 1.25));
+    document.getElementById('resZoomOutBtn').addEventListener('click', () => setResultZoomCentered(state.resView.zoom / 1.25));
+    document.getElementById('resZoom100Btn').addEventListener('click', () => setResultZoomCentered(1.0));
+
+    const compareBtn = document.getElementById('compareHoldBtn');
+    const setCompareMode = active => { if (!state.imageLoaded) return; state.resView.comparingOriginal = active; els.compareIndicator.classList.toggle('hidden', !active); fitResultView(); };
+    compareBtn.addEventListener('pointerdown', () => setCompareMode(true));
+    compareBtn.addEventListener('pointerup', () => setCompareMode(false));
+    compareBtn.addEventListener('pointerleave', () => setCompareMode(false));
+
+    /**
+     * 원근 보정(Homography) & 곡선 매핑(Coons Patch)
+     */
     function solveHomography(dstPts, srcPts) {
       const A = [], b = [];
       for (let i = 0; i < 4; i++) {
@@ -963,9 +1157,17 @@
         }
       }
       rawCtx.putImageData(outImg, 0, 0);
-      state.warpedBaseCanvas = rawCanvas;
-      state.baseRectW = rawW; state.baseRectH = rawH;
-      if (!state.customResLocked) { state.outWidth = rawW; state.outHeight = rawH; }
+
+      const isRot = state.rotationDeg === 90 || state.rotationDeg === 270;
+      const baseW = isRot ? rawH : rawW, baseH = isRot ? rawW : rawH;
+      const baseCanvas = document.createElement('canvas'); baseCanvas.width = baseW; baseCanvas.height = baseH;
+      const bCtx = baseCanvas.getContext('2d');
+      bCtx.save(); bCtx.translate(baseW / 2, baseH / 2); bCtx.rotate(state.rotationDeg * Math.PI / 180);
+      bCtx.scale(state.flippedH ? -1 : 1, state.flippedV ? -1 : 1); bCtx.drawImage(rawCanvas, -rawW / 2, -rawH / 2); bCtx.restore();
+
+      state.warpedBaseCanvas = baseCanvas;
+      state.baseRectW = baseW; state.baseRectH = baseH;
+      if (!state.customResLocked) { state.outWidth = baseW; state.outHeight = baseH; }
       els.outWidthInput.value = state.outWidth; els.outHeightInput.value = state.outHeight;
       applyAdjustments(true);
     }
@@ -975,7 +1177,42 @@
       const w = Math.max(16, Math.round(state.outWidth)), h = Math.max(16, Math.round(state.outHeight));
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
       g.drawImage(state.warpedBaseCanvas, 0, 0, w, h);
+      const imgData = g.getImageData(0, 0, w, h), data = imgData.data;
+
+      if (state.sharpness > 0) {
+        const amt = (state.sharpness / 100) * 1.45, copy = new Uint8ClampedArray(data);
+        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+          const i = (y * w + x) * 4;
+          for (let ch = 0; ch < 3; ch++) {
+            const avg = (copy[i - w * 4 + ch] + copy[i + w * 4 + ch] + copy[i - 4 + ch] + copy[i + 4 + ch]) * 0.25;
+            const v = copy[i + ch] + amt * (copy[i + ch] - avg);
+            data[i + ch] = v < 0 ? 0 : v > 255 ? 255 : v;
+          }
+        }
+      }
+      const bright = (state.brightness / 100) * 255, cVal = (state.contrast / 100) * 255;
+      const cf = (259 * (cVal + 255)) / (255 * (259 - cVal)), sf = 1 + state.saturation / 100;
+      const fType = state.filterType, fAlpha = state.filterStrength / 100;
+
+      for (let i = 0; i < data.length; i += 4) {
+        let r = cf * (data[i] - 128) + 128 + bright, gv = cf * (data[i + 1] - 128) + 128 + bright, b = cf * (data[i + 2] - 128) + 128 + bright;
+        if (sf !== 1) { const lum = 0.299 * r + 0.587 * gv + 0.114 * b; r = lum + (r - lum) * sf; gv = lum + (gv - lum) * sf; b = lum + (b - lum) * sf; }
+        if (fType !== 'none' && fAlpha > 0) {
+          let fr = r, fg = gv, fb = b; const lum = 0.299 * r + 0.587 * gv + 0.114 * b;
+          if (fType === 'magicDoc') { const boost = (lum - 135) * 1.9 + 155; const wh = boost > 210 ? 255 : boost < 45 ? boost * 0.6 : boost; const rt = lum > 1 ? wh / lum : 1; fr = r * rt * 0.85 + wh * 0.15; fg = gv * rt * 0.85 + wh * 0.15; fb = b * rt * 0.85 + wh * 0.15; }
+          else if (fType === 'scanBw') { fr = fg = fb = lum > 142 ? 255 : lum < 95 ? 12 : (lum - 95) * 5.1; }
+          else if (fType === 'grayscale') { fr = fg = fb = lum; }
+          else if (fType === 'vivid') { fr = (lum + (r - lum) * 1.48 - 128) * 1.12 + 128; fg = (lum + (gv - lum) * 1.48 - 128) * 1.12 + 128; fb = (lum + (b - lum) * 1.48 - 128) * 1.12 + 128; }
+          else if (fType === 'warm') { fr = r * 1.12 + 12; fg = gv * 1.03 + 4; fb = b * 0.86 - 8; }
+          else if (fType === 'cool') { fr = r * 0.88 - 6; fg = gv * 1.01 + 3; fb = b * 1.16 + 14; }
+          else if (fType === 'sepia') { fr = r * 0.393 + gv * 0.769 + b * 0.189; fg = r * 0.349 + gv * 0.686 + b * 0.168; fb = r * 0.272 + gv * 0.534 + b * 0.131; }
+          r += (fr - r) * fAlpha; gv += (fg - gv) * fAlpha; b += (fb - b) * fAlpha;
+        }
+        data[i] = r < 0 ? 0 : r > 255 ? 255 : r; data[i + 1] = gv < 0 ? 0 : gv > 255 ? 255 : gv; data[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+      }
+      g.putImageData(imgData, 0, 0);
       state.finalOutputCanvas = c;
+
       els.rectifiedResBadge.textContent = `${w} × ${h} px`;
       els.metaOutDimensions.textContent = `${w}×${h}`;
       els.resInfoBaseText.textContent = `${state.baseRectW}×${state.baseRectH}`;
@@ -984,16 +1221,56 @@
       autoFit ? fitResultView() : drawResultViewport();
     }
 
+    document.getElementById('rotate90Btn').addEventListener('click', () => { state.rotationDeg = (state.rotationDeg + 90) % 360; rebuildWarpedBaseAndRender(); });
+    document.getElementById('flipHorizBtn').addEventListener('click', () => { state.flippedH = !state.flippedH; rebuildWarpedBaseAndRender(); });
+    document.getElementById('flipVertBtn').addEventListener('click', () => { state.flippedV = !state.flippedV; rebuildWarpedBaseAndRender(); });
+
+    const bindAdj = (el, txt, key) => el.addEventListener('input', () => { state[key] = parseInt(el.value, 10); txt.textContent = String(state[key]); applyAdjustments(false); });
+    bindAdj(els.brightnessRange, els.brightnessValText, 'brightness');
+    bindAdj(els.contrastRange, els.contrastValText, 'contrast');
+    bindAdj(els.sharpnessRange, els.sharpnessValText, 'sharpness');
+    bindAdj(els.saturationRange, els.saturationValText, 'saturation');
+
+    document.getElementById('resetAllAdjustBtn').addEventListener('click', () => {
+      state.brightness = state.contrast = state.sharpness = state.saturation = 0; state.filterType = 'none'; state.filterStrength = 100;
+      els.brightnessRange.value = els.contrastRange.value = els.sharpnessRange.value = els.saturationRange.value = 0;
+      els.brightnessValText.textContent = els.contrastValText.textContent = els.sharpnessValText.textContent = els.saturationValText.textContent = '0';
+      els.filterStrengthRange.value = 100; els.filterStrengthText.textContent = '100%';
+      applyAdjustments(false);
+    });
+    document.querySelectorAll('.filter-preset-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-preset-btn').forEach(b => b.className = 'filter-preset-btn py-1 px-1.5 rounded-lg text-[11px] font-medium bg-canvasbg-800 text-slate-300 hover:bg-slate-700 border border-transparent');
+      btn.className = 'filter-preset-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white border border-indigo-400/50';
+      state.filterType = btn.dataset.filter; applyAdjustments(false);
+    }));
+    els.filterStrengthRange.addEventListener('input', () => { state.filterStrength = parseInt(els.filterStrengthRange.value, 10); els.filterStrengthText.textContent = `${state.filterStrength}%`; applyAdjustments(false); });
+
+    els.outWidthInput.addEventListener('change', () => { state.customResLocked = true; state.outWidth = Math.max(16, parseInt(els.outWidthInput.value, 10) || state.baseRectW); if (state.aspectLocked && state.baseRectH > 0) { state.outHeight = Math.round(state.outWidth / (state.baseRectW / state.baseRectH)); els.outHeightInput.value = state.outHeight; } applyAdjustments(true); });
+    els.outHeightInput.addEventListener('change', () => { state.customResLocked = true; state.outHeight = Math.max(16, parseInt(els.outHeightInput.value, 10) || state.baseRectH); if (state.aspectLocked && state.baseRectW > 0) { state.outWidth = Math.round(state.outHeight * (state.baseRectW / state.baseRectH)); els.outWidthInput.value = state.outWidth; } applyAdjustments(true); });
+    els.lockAspectBtn.addEventListener('click', () => { state.aspectLocked = !state.aspectLocked; els.lockAspectBtn.textContent = state.aspectLocked ? '🔒 비율' : '🔓 자유'; });
+
+    els.outputFormatSelect.addEventListener('change', () => state.format = els.outputFormatSelect.value);
+    els.qualityRange.addEventListener('input', () => { state.quality = parseInt(els.qualityRange.value, 10) / 100; els.qualityValText.textContent = `${els.qualityRange.value}%`; });
     document.getElementById('downloadImageBtn').addEventListener('click', () => {
       if (!state.finalOutputCanvas) return;
+      const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
       const name = (els.saveFileNameInput.value || '보정된_이미지').trim();
       state.finalOutputCanvas.toBlob(blob => {
         if (!blob) return; const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; a.download = `${name}.jpg`; a.click();
+        const a = document.createElement('a'); a.href = url; a.download = `${name}.${extMap[state.format] || 'jpg'}`;
+        document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2500);
+        showToast(`'${a.download}' 저장 완료!`, 'success');
       }, state.format, state.quality);
     });
-    window.addEventListener('resize', () => { if (state.imageLoaded) { fitSourceView(); fitResultView(); } });
+
+    // 브라우저 창 크기 변경 시 양쪽 뷰어 자동 맞춤
+    window.addEventListener('resize', () => {
+      if (state.imageLoaded) {
+        fitSourceView();
+        fitResultView();
+      }
+    });
   </script>
 </body>
 </html>
